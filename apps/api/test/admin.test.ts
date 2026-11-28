@@ -1,3 +1,4 @@
+import { SoftAuthenticator } from "./soft-authenticator.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   addActivity,
@@ -31,6 +32,16 @@ describe("admin dashboard", () => {
     await link(h, coach, athlete, ["activities"]);
     await addActivity(h, athlete.id, new Date().toISOString().slice(0, 10));
 
+    // Platform data needs a passkey check (step-up); making the first passkey is one.
+    await h.http().get("/v1/admin/overview").set(admin.auth).expect(403);
+    const opts = await h.http().post("/v1/me/passkeys/options").set(admin.auth).expect(200);
+    const device = new SoftAuthenticator("https://app.activen.test");
+    await h
+      .http()
+      .post("/v1/me/passkeys")
+      .set(admin.auth)
+      .send({ challengeId: opts.body.challengeId, response: device.create(opts.body.options) })
+      .expect(201);
     const res = await h.http().get("/v1/admin/overview").set(admin.auth).expect(200);
     const o = res.body;
     expect(o.totals.users).toBeGreaterThanOrEqual(3);

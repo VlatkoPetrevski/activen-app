@@ -161,6 +161,13 @@ export const mk: Readonly<Record<MessageKey, string>> = {
   "email.signIn.subject": "Најава во ActiveN",
   "email.signIn.body":
     "Здраво,\n\nНајави се во ActiveN преку овој линк. Важи еднаш и истекува за {minutes} минути:\n\n{url}\n\nАко не си побарал/а најава, игнорирај ја пораката — никој не може да се најави без линкот.",
+  "email.newSignIn.subject": "Нова најава во ActiveN",
+  "email.newSignIn.body":
+    "Здраво,\n\nНекој штотуку се најави во твојата ActiveN сметка:\n\nУред: {device}\nНачин: {method}\nВреме: {time}\n\nАко си ти, не треба ништо да правиш.\n\nАко не си ти, отвори го профилот, одјави ги сите уреди и вклучи најава во два чекора со passkey:\n{url}",
+  "email.method.google": "Google",
+  "email.method.apple": "Apple",
+  "email.method.email": "линк по е-пошта",
+  "email.method.passkey": "passkey",
   "email.link.subject": "Потврди ја е-поштата за ActiveN",
   "email.link.body":
     "Здраво,\n\nПреку овој линк ја додаваш оваа е-пошта како начин за најава на твојата ActiveN сметка. Важи еднаш и истекува за {minutes} минути:\n\n{url}\n\nАко не си го побарал/а ова, игнорирај ја пораката.",

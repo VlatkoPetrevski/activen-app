@@ -39,6 +39,44 @@ export const RefreshBody = z.object({
 });
 export const LogoutBody = z.object({ refreshToken: z.string().min(20).max(128).optional() });
 
+/**
+ * A WebAuthn answer from the browser (navigator.credentials.create/get, as JSON). Its parts are
+ * checked cryptographically by the server; here only the shape and sizes.
+ */
+const b64url = (max: number) =>
+  z
+    .string()
+    .regex(/^[A-Za-z0-9_-]*$/)
+    .max(max);
+export const WebAuthnAnswer = z
+  .object({
+    id: b64url(1024).min(1),
+    rawId: b64url(1024).min(1),
+    type: z.literal("public-key"),
+    response: z.record(z.string(), z.unknown()),
+    clientExtensionResults: z.record(z.string(), z.unknown()).default({}),
+    authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
+  })
+  .strict();
+export const PasskeySignIn = z.object({
+  challengeId: z.string().uuid(),
+  response: WebAuthnAnswer,
+  client: ClientKind,
+});
+export const SecondStep = z.object({
+  mfaToken: z.string().min(20).max(128),
+  response: WebAuthnAnswer,
+  client: ClientKind,
+});
+export const PasskeyCreate = z.object({
+  challengeId: z.string().uuid(),
+  response: WebAuthnAnswer,
+  name: z.string().trim().max(60).optional(),
+});
+export const PasskeyRename = z.object({ name: z.string().trim().min(1).max(60) });
+export const StepUp = z.object({ challengeId: z.string().uuid(), response: WebAuthnAnswer });
+export const SecurityPut = z.object({ requirePasskey: z.boolean() }).strict();
+
 // --- Profile -------------------------------------------------------------------------------------
 
 export const ProfilePatch = z.object({ displayName: z.string().min(1).max(100) });

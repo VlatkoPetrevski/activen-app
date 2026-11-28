@@ -84,6 +84,19 @@ const ConfigSchema = z
     /** How often pending vendor events are retried (0 = only right after a webhook). */
     SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(60),
     /**
+     * WebAuthn (passkeys): the relying party is the web app's domain; passkeys made for it work
+     * on its subdomains too. Defaults come from PUBLIC_WEB_URL and CORS_ORIGINS.
+     */
+    WEBAUTHN_RP_ID: z.string().min(1).optional(),
+    WEBAUTHN_RP_NAME: z.string().min(1).default("ActiveN"),
+    /** Extra origins allowed to use passkeys (e.g. android:apk-key-hash:… for the Android app). */
+    WEBAUTHN_ORIGINS: list,
+    /** Email the person when their account is signed in on a new device. */
+    SIGN_IN_ALERTS: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    /**
      * Emails of the platform operators (role `admin`, the platform dashboard). Kept in the hosting
      * secrets, never in the repository; applied at startup and at each sign-in.
      */
@@ -102,7 +115,14 @@ const ConfigSchema = z
         message: "is required in production",
       });
   })
-  .transform((c) => ({ ...c, COOKIE_SECURE: c.COOKIE_SECURE ?? c.NODE_ENV === "production" }));
+  .transform((c) => ({
+    ...c,
+    COOKIE_SECURE: c.COOKIE_SECURE ?? c.NODE_ENV === "production",
+    WEBAUTHN_RP_ID: c.WEBAUTHN_RP_ID ?? new URL(c.PUBLIC_WEB_URL).hostname,
+    WEBAUTHN_ORIGINS: [
+      ...new Set([new URL(c.PUBLIC_WEB_URL).origin, ...c.CORS_ORIGINS, ...c.WEBAUTHN_ORIGINS]),
+    ],
+  }));
 
 export type AppConfig = z.output<typeof ConfigSchema>;
 

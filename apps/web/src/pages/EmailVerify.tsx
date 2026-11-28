@@ -1,7 +1,10 @@
+import type { SecondStepDto, SignInResponse } from "@activen/contracts";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useApi } from "../api/ApiContext.js";
 import { useAuth } from "../auth/AuthContext.js";
+import { SecondStep } from "../auth/SecondStep.js";
+import { isSecondStep } from "../lib/passkeys.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { Loading } from "../ui/States.js";
 import { signInError } from "./SignIn.js";
@@ -19,7 +22,12 @@ export function EmailVerifyPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState<SecondStepDto | null>(null);
   const started = useRef(false);
+  const done = async (res: SignInResponse) => {
+    await reload();
+    navigate(res.created ? "/welcome" : "/", { replace: true });
+  };
 
   useEffect(() => {
     if (started.current) return;
@@ -32,16 +40,20 @@ export function EmailVerifyPage() {
     api
       .verifyEmailSignIn(token)
       .then(async (res) => {
-        await reload();
-        navigate(res.created ? "/welcome" : "/", { replace: true });
+        if (isSecondStep(res)) setStep(res);
+        else await done(res);
       })
       .catch((e: unknown) => setError(signInError(t, e)));
-  }, [api, navigate, reload, t]);
+    // Runs once per link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, t]);
 
   return (
     <div className="auth-page">
       <div className="auth-card card stack">
-        {error ? (
+        {step ? (
+          <SecondStep step={step} onDone={done} onRestart={() => navigate("/sign-in")} />
+        ) : error ? (
           <>
             <div className="alert error" role="alert">
               {error}

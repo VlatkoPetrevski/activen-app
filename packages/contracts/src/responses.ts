@@ -352,3 +352,54 @@ export interface HrZonesDto {
   /** True when the chosen source had no zones and another one was used. */
   fellBack: boolean;
 }
+
+/** A passkey of the signed-in person (never the key itself). */
+export interface PasskeyDto {
+  id: string;
+  name: string;
+  createdAt: IsoDateTime;
+  lastUsedAt: IsoDateTime | null;
+  /** Synced across the person's devices (iCloud Keychain, Google Password Manager…). */
+  synced: boolean;
+}
+
+export interface SecurityEventDto {
+  action:
+    | "sign_in"
+    | "passkey_added"
+    | "passkey_removed"
+    | "require_passkey_on"
+    | "require_passkey_off"
+    | "sessions_revoked";
+  /** sign_in: method ("google", "email+passkey"…) and device; passkey_*: name. */
+  details: { method?: string; device?: string; name?: string } | null;
+  at: IsoDateTime;
+}
+
+/** The security view of the profile. */
+export interface SecurityDto {
+  passkeys: PasskeyDto[];
+  /** Sign-in with Google, Apple or email also asks for a passkey. */
+  requirePasskey: boolean;
+  /** This session: how it started and when a passkey was last verified in it. */
+  session: { amr: string[]; createdAt: IsoDateTime; verifiedAt: IsoDateTime | null };
+  events: SecurityEventDto[];
+}
+
+/** WebAuthn options as JSON (navigator.credentials.get/create input, base64url strings). */
+export type PasskeyOptionsJson = Record<string, unknown> & { challenge: string };
+
+/**
+ * The first sign-in step worked, but the account also asks for a passkey: answer `options`
+ * with the device's passkey and send it with `mfaToken`. No session exists until then.
+ */
+export interface SecondStepDto {
+  mfaRequired: true;
+  mfaToken: string;
+  options: PasskeyOptionsJson;
+}
+
+export interface PasskeyChallengeDto {
+  challengeId: string;
+  options: PasskeyOptionsJson;
+}

@@ -14,6 +14,7 @@ import {
   type ExceptionFilter,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { StepUpRequiredError } from "./auth/auth.types.js";
 
 /** RFC 9457 problem details for every error; internal errors never leak their message. */
 @Catch()
@@ -44,6 +45,8 @@ export class ProblemFilter implements ExceptionFilter {
         detail: e.message,
         extra: { code: "account_exists", providers: e.providers },
       };
+    if (e instanceof StepUpRequiredError)
+      return { status: 403, title: "Forbidden", detail: e.message, extra: { code: e.code } };
     if (e instanceof NotFoundError) return { status: 404, title: "Not Found", detail: e.message };
     if (e instanceof ConflictError) return { status: 409, title: "Conflict", detail: e.message };
     if (e instanceof ValidationError)

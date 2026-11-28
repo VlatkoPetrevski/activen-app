@@ -20,6 +20,9 @@ import {
   teamInsights,
   type TeamInsightsDto,
   type AdminOverviewDto,
+  type PasskeyChallengeDto,
+  type PasskeyDto,
+  type SecurityDto,
   type ActivityDetailDto,
   type AnalyticsSummaryDto,
   type AthleteAnalyticsDto,
@@ -298,6 +301,14 @@ export class DemoApi implements Api {
   /** The coach's own training (coaches train too). */
   private coachSelf: DemoAthlete | null = null;
   private seq = 0;
+  /** Simulated passkeys (no WebAuthn in the demo): the operator has one, others none. */
+  private demoSecurity: {
+    passkeys: PasskeyDto[];
+    requirePasskey: boolean;
+    verifiedAt: string | null;
+    createdAt: string;
+    events: SecurityDto["events"];
+  } | null = null;
   /** Simulated Polar connection (the demo has no server to receive Polar's callback). */
   private polarConnectedAt: string | null = null;
   /** Laps, route and device of activities imported from files in this session. */
@@ -500,6 +511,7 @@ export class DemoApi implements Api {
   };
   signInDemo = async (persona: Persona) => {
     this.persona = persona;
+    this.demoSecurity = null;
     storage.set(persona);
     this.build();
   };
@@ -512,6 +524,106 @@ export class DemoApi implements Api {
   signOut = async () => {
     this.persona = null;
     storage.set(null);
+  };
+
+  // --- passkeys (simulated) -------------------------------------------------------------------------
+
+  private sec() {
+    if (!this.persona) throw new ApiError(401, "Not signed in", "invalid");
+    this.demoSecurity ??= {
+      passkeys:
+        this.persona === "admin"
+          ? [
+              {
+                id: "pk-demo-1",
+                name: "MacBook (Touch ID)",
+                createdAt: "2026-10-02T08:00:00.000Z",
+                lastUsedAt: "2026-11-20T07:12:00.000Z",
+                synced: true,
+              },
+            ]
+          : [],
+      requirePasskey: this.persona === "admin",
+      verifiedAt: null,
+      createdAt: this.now().toISOString(),
+      events: [
+        {
+          action: "sign_in",
+          details: { method: "google", device: "Chrome · macOS" },
+          at: this.now().toISOString(),
+        },
+      ],
+    };
+    return this.demoSecurity;
+  }
+  private secEvent(
+    action: SecurityDto["events"][number]["action"],
+    details: SecurityDto["events"][number]["details"] = null,
+  ) {
+    this.sec().events.unshift({ action, details, at: this.now().toISOString() });
+  }
+  private demoChallenge(): PasskeyChallengeDto {
+    return { challengeId: crypto.randomUUID(), options: { challenge: "demo" } };
+  }
+  passkeyOptions = async () => Promise.reject(new ApiError(501, "Not available in the demo"));
+  signInWithPasskey: Api["signInWithPasskey"] = async () =>
+    Promise.reject(new ApiError(501, "Not available in the demo"));
+  completeSecondStep: Api["completeSecondStep"] = async () =>
+    Promise.reject(new ApiError(501, "Not available in the demo"));
+  security = async (): Promise<SecurityDto> => {
+    const s = this.sec();
+    return this.delay({
+      passkeys: s.passkeys,
+      requirePasskey: s.requirePasskey,
+      session: {
+        amr: ["google", ...(s.verifiedAt ? ["passkey"] : [])],
+        createdAt: s.createdAt,
+        verifiedAt: s.verifiedAt,
+      },
+      events: s.events,
+    });
+  };
+  passkeyRegistrationOptions = async () => this.delay(this.demoChallenge());
+  addPasskey = async (_challengeId: string, _response: unknown, name?: string) => {
+    const s = this.sec();
+    const passkey: PasskeyDto = {
+      id: `pk-${++this.seq}`,
+      name: name?.trim() || "Passkey",
+      createdAt: this.now().toISOString(),
+      lastUsedAt: null,
+      synced: true,
+    };
+    s.passkeys.push(passkey);
+    s.verifiedAt = this.now().toISOString();
+    this.secEvent("passkey_added", { name: passkey.name });
+    return this.delay(passkey);
+  };
+  renamePasskey = async (id: string, name: string) => {
+    const p = this.sec().passkeys.find((x) => x.id === id);
+    if (!p) throw new ApiError(404, "Passkey not found");
+    p.name = name.trim();
+  };
+  removePasskey = async (id: string) => {
+    const s = this.sec();
+    if (s.requirePasskey && s.passkeys.length === 1)
+      throw new ApiError(409, "Turn off two-step sign-in before removing the last passkey");
+    const p = s.passkeys.find((x) => x.id === id);
+    s.passkeys = s.passkeys.filter((x) => x.id !== id);
+    this.secEvent("passkey_removed", { name: p?.name ?? "" });
+  };
+  setRequirePasskey = async (on: boolean) => {
+    const s = this.sec();
+    if (on && s.passkeys.length === 0) throw new ApiError(409, "Add a passkey first");
+    s.requirePasskey = on;
+    this.secEvent(on ? "require_passkey_on" : "require_passkey_off");
+  };
+  stepUpOptions = async () => {
+    if (this.sec().passkeys.length === 0)
+      throw new ApiError(409, "This account has no passkey yet");
+    return this.delay(this.demoChallenge());
+  };
+  stepUp = async () => {
+    this.sec().verifiedAt = this.now().toISOString();
   };
 
   // --- me -----------------------------------------------------------------------------------------
@@ -1102,6 +1214,10 @@ export class DemoApi implements Api {
   };
   adminOverview = async (): Promise<AdminOverviewDto> => {
     if (this.persona !== "admin") throw new ApiError(403, "Requires role: admin");
+    // Same rule as the server: a passkey check in the last 12 hours.
+    const verified = this.sec().verifiedAt;
+    if (!verified || this.now().getTime() - Date.parse(verified) > 12 * 3600_000)
+      throw new ApiError(403, "Confirm with your passkey", "step_up_required");
     return this.delay(demoAdminOverview(this.today(), this.now()));
   };
   coachAthletes = async (): Promise<CoachAthleteDto[]> => {

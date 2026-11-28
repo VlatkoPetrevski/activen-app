@@ -45,6 +45,8 @@ async def run(width):
         await pg.get_by_role("link", name="Профил").last.click(); await check(pg, f"{width} profile")
         await pg.get_by_role("button", name="Извори на податоци").click(); await check(pg, f"{width} profile-sources")
         await pg.get_by_role("button", name="Известувања").click(); await check(pg, f"{width} profile-notifications")
+        await pg.get_by_role("button", name="Безбедност при најава").click(); await check(pg, f"{width} profile-security")
+        await pg.get_by_role("button", name="Додај passkey на овој уред").click(); await check(pg, f"{width} profile-security-passkey")
         results.append({"screen":f"{width} athlete errors","errors":list(errors)})
         errors.clear()
         pg = await b.new_page(viewport={"width":width,"height":900}, locale="mk-MK")
@@ -95,7 +97,8 @@ async def run(width):
         # Operators' dashboard.
         base = os.environ.get("BASE", "http://localhost:4173/index.html")
         await pg.evaluate("sessionStorage.clear()"); await pg.goto(base); await pg.wait_for_timeout(800)
-        await pg.get_by_role("button", name="Пробај како администратор").click(); await check(pg, f"{width} admin")
+        await pg.get_by_role("button", name="Пробај како администратор").click(); await check(pg, f"{width} admin-step-up")
+        await pg.get_by_role("button", name="Потврди со passkey").click(); await check(pg, f"{width} admin")
         for tab in ("Корисници", "Региони", "Тренери", "Активности и извори"):
             await pg.get_by_role("tab", name=tab).click(); await check(pg, f"{width} admin-{tab}")
         json.dump(results, open(os.environ.get("OUT", "a11y-report.json"),"w"), ensure_ascii=False, indent=1)

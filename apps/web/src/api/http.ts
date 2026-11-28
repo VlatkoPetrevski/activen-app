@@ -28,6 +28,10 @@ import type {
   GoalDto,
   TeamInsightsDto,
   AdminOverviewDto,
+  SecondStepDto,
+  SecurityDto,
+  PasskeyDto,
+  PasskeyChallengeDto,
 } from "@activen/contracts";
 import type { AthleteSettings, LocalDate, WorkoutStructure } from "@activen/domain";
 import {
@@ -124,8 +128,9 @@ export class HttpApi implements Api {
     return this.refreshing;
   }
 
-  private async signedIn(res: SignInResponse): Promise<SignInResponse> {
-    this.accessToken = res.accessToken;
+  private async signedIn<R extends SignInResponse | SecondStepDto>(res: R): Promise<R> {
+    // A pending second step has no token yet.
+    if ("accessToken" in res) this.accessToken = res.accessToken;
     return res;
   }
 
@@ -137,7 +142,11 @@ export class HttpApi implements Api {
     await this.request("POST", "/v1/auth/email/start", { email, locale });
   };
   verifyEmailSignIn = async (token: string) =>
-    this.signedIn(await this.request<SignInResponse>("POST", "/v1/auth/email/verify", { token }));
+    this.signedIn(
+      await this.request<SignInResponse | SecondStepDto>("POST", "/v1/auth/email/verify", {
+        token,
+      }),
+    );
   signInWithIdToken = async (
     provider: "google" | "apple",
     idToken: string,
@@ -145,12 +154,42 @@ export class HttpApi implements Api {
     displayName?: string,
   ) =>
     this.signedIn(
-      await this.request<SignInResponse>("POST", `/v1/auth/${provider}`, {
+      await this.request<SignInResponse | SecondStepDto>("POST", `/v1/auth/${provider}`, {
         idToken,
         nonce,
         ...(displayName ? { displayName } : {}),
       }),
     );
+  passkeyOptions = () => this.request<PasskeyChallengeDto>("POST", "/v1/auth/passkey/options");
+  signInWithPasskey = async (challengeId: string, response: unknown) =>
+    this.signedIn(
+      await this.request<SignInResponse>("POST", "/v1/auth/passkey", { challengeId, response }),
+    );
+  completeSecondStep = async (mfaToken: string, response: unknown) =>
+    this.signedIn(
+      await this.request<SignInResponse>("POST", "/v1/auth/passkey/second-step", {
+        mfaToken,
+        response,
+      }),
+    );
+  security = () => this.request<SecurityDto>("GET", "/v1/me/security");
+  passkeyRegistrationOptions = () =>
+    this.request<PasskeyChallengeDto>("POST", "/v1/me/passkeys/options");
+  addPasskey = (challengeId: string, response: unknown, name?: string) =>
+    this.request<PasskeyDto>("POST", "/v1/me/passkeys", {
+      challengeId,
+      response,
+      ...(name ? { name } : {}),
+    });
+  renamePasskey = (id: string, name: string) =>
+    this.request<undefined>("PATCH", `/v1/me/passkeys/${id}`, { name });
+  removePasskey = (id: string) => this.request<undefined>("DELETE", `/v1/me/passkeys/${id}`);
+  setRequirePasskey = (requirePasskey: boolean) =>
+    this.request<undefined>("PUT", "/v1/me/security", { requirePasskey });
+  stepUpOptions = () => this.request<PasskeyChallengeDto>("POST", "/v1/me/step-up/options");
+  stepUp = async (challengeId: string, response: unknown) => {
+    await this.request("POST", "/v1/me/step-up", { challengeId, response });
+  };
   signOut = async () => {
     try {
       await this.request("POST", "/v1/auth/logout", {});

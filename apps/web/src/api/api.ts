@@ -29,6 +29,10 @@ import type {
   GoalDto,
   TeamInsightsDto,
   AdminOverviewDto,
+  SecondStepDto,
+  SecurityDto,
+  PasskeyDto,
+  PasskeyChallengeDto,
 } from "@activen/contracts";
 import type { AthleteSettings, LocalDate, WorkoutStructure } from "@activen/domain";
 import type { z } from "zod";
@@ -75,14 +79,26 @@ export interface Api {
   /** Restores a session (refresh cookie / demo persona); false when signed out. */
   restoreSession(): Promise<boolean>;
   startEmailSignIn(email: string, locale: string): Promise<void>;
-  verifyEmailSignIn(token: string): Promise<SignInResponse>;
+  verifyEmailSignIn(token: string): Promise<SignInResponse | SecondStepDto>;
   signInWithIdToken(
     provider: "google" | "apple",
     idToken: string,
     nonce: string,
     displayName?: string,
-  ): Promise<SignInResponse>;
+  ): Promise<SignInResponse | SecondStepDto>;
   signInDemo?(persona: "athlete" | "coach" | "admin"): Promise<void>;
+  /** Passkeys (WebAuthn): sign-in alone, the second step, and the person's own passkeys. */
+  passkeyOptions(): Promise<PasskeyChallengeDto>;
+  signInWithPasskey(challengeId: string, response: unknown): Promise<SignInResponse>;
+  completeSecondStep(mfaToken: string, response: unknown): Promise<SignInResponse>;
+  security(): Promise<SecurityDto>;
+  passkeyRegistrationOptions(): Promise<PasskeyChallengeDto>;
+  addPasskey(challengeId: string, response: unknown, name?: string): Promise<PasskeyDto>;
+  renamePasskey(id: string, name: string): Promise<void>;
+  removePasskey(id: string): Promise<void>;
+  setRequirePasskey(on: boolean): Promise<void>;
+  stepUpOptions(): Promise<PasskeyChallengeDto>;
+  stepUp(challengeId: string, response: unknown): Promise<void>;
   signOut(): Promise<void>;
 
   me(): Promise<MeDto>;

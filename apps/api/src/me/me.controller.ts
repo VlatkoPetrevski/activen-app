@@ -270,6 +270,9 @@ export class MeController {
   @Post("sessions/revoke-others")
   @ApiOperation({ summary: "Sign out every other device" })
   async revokeOthers(@CurrentAuth() a: AuthContext) {
-    return { revoked: await this.repos.sessions.revokeAll(a.userId, a.sessionId) };
+    const revoked = await this.repos.sessions.revokeAll(a.userId, a.sessionId);
+    if (revoked > 0)
+      await this.repos.security.record(a.userId, "sessions_revoked", { count: revoked });
+    return { revoked };
   }
 }

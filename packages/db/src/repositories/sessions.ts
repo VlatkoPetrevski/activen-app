@@ -46,7 +46,15 @@ export class SessionsRepository {
     private readonly policy: SessionPolicy = DEFAULT_SESSION_POLICY,
   ) {}
 
-  async create(userId: string, userAgent: string | null = null): Promise<IssuedSession> {
+  /**
+   * Starts a session. `amr` records how the person proved who they are; a session started with
+   * a passkey (alone or as the second step) counts as verified now.
+   */
+  async create(
+    userId: string,
+    userAgent: string | null = null,
+    auth: { amr?: string[]; verified?: boolean } = {},
+  ): Promise<IssuedSession> {
     return this.db.transaction(async (tx) => {
       const [session] = await tx
         .insert(sessions)
@@ -54,6 +62,8 @@ export class SessionsRepository {
           userId,
           expiresAt: sql`now() + make_interval(secs => ${this.policy.sessionTtlSeconds})`,
           userAgent: userAgent?.slice(0, USER_AGENT_MAX) ?? null,
+          amr: auth.amr ?? [],
+          verifiedAt: auth.verified ? sql`now()` : null,
         })
         .returning();
       if (!session) throw new Error("insert sessions returned no row");
@@ -168,6 +178,41 @@ export class SessionsRepository {
         ),
       )
       .orderBy(desc(sessions.lastUsedAt));
+  }
+
+  /**
+   * The session as the guard needs it: null when signed out or expired. `verifiedAt` is the last
+   * passkey verification (sensitive actions require a recent one).
+   */
+  async state(
+    sessionId: string,
+  ): Promise<{ createdAt: Date; verifiedAt: Date | null; amr: string[] } | null> {
+    const [row] = await this.db
+      .select({
+        createdAt: sessions.createdAt,
+        verifiedAt: sessions.verifiedAt,
+        amr: sessions.amr,
+      })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.id, sessionId),
+          isNull(sessions.revokedAt),
+          gt(sessions.expiresAt, sql`now()`),
+        ),
+      );
+    return row ?? null;
+  }
+
+  /** A passkey was just verified in this session (step-up). */
+  async markVerified(userId: string, sessionId: string): Promise<void> {
+    await this.db
+      .update(sessions)
+      .set({
+        verifiedAt: sql`now()`,
+        amr: sql`array(select distinct unnest(${sessions.amr} || '{passkey}'::text[]))`,
+      })
+      .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId)));
   }
 
   async isActive(sessionId: string): Promise<boolean> {

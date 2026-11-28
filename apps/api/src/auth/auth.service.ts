@@ -3,8 +3,14 @@ import { createTranslator, negotiateLocale } from "@activen/i18n";
 import { Inject, Injectable } from "@nestjs/common";
 import type { AppConfig } from "../config.js";
 import { APP_CONFIG, ID_TOKEN_VERIFIER, MAILER, REPOSITORIES, TOKEN_SERVICE } from "../tokens.js";
+import type {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from "@simplewebauthn/server";
+import { describeDevice } from "./device.js";
 import type { IdProvider, IdTokenVerifier } from "./id-token.verifier.js";
 import type { Mailer } from "./mailer.js";
+import { newSecondStepToken, PasskeyService, sha256 } from "./passkeys.service.js";
 import type { TokenService } from "./token.service.js";
 
 export interface SignInResult {
@@ -16,6 +22,23 @@ export interface SignInResult {
   /** The account was created by this sign-in (the client shows onboarding). */
   created: boolean;
 }
+
+/**
+ * The first step (Google, Apple or email) succeeded, but the account asks for a passkey too: no
+ * session yet. The client answers the options with a passkey and sends them with `mfaToken`.
+ */
+export interface SecondStepRequired {
+  mfaRequired: true;
+  mfaToken: string;
+  options: PublicKeyCredentialRequestOptionsJSON;
+}
+
+export type SignInOutcome = SignInResult | SecondStepRequired;
+
+export const isSecondStep = (r: SignInOutcome | RefreshResult): r is SecondStepRequired =>
+  "mfaRequired" in r;
+
+type Method = "google" | "apple" | "email" | "passkey";
 
 export interface RefreshResult {
   accessToken: string;
@@ -34,6 +57,7 @@ export class AuthService {
     @Inject(ID_TOKEN_VERIFIER) private readonly idTokens: IdTokenVerifier,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(PasskeyService) private readonly passkeys: PasskeyService,
   ) {}
 
   private isAdminEmail(email: string): boolean {
@@ -52,7 +76,7 @@ export class AuthService {
     provider: IdProvider,
     input: { idToken: string; nonce: string; displayName?: string | undefined },
     userAgent: string | null,
-  ): Promise<SignInResult> {
+  ): Promise<SignInOutcome> {
     const identity = await this.idTokens.verify(provider, input.idToken, input.nonce);
     const { user, created } = await this.repos.users.findOrCreateByIdentity({
       provider,
@@ -61,7 +85,7 @@ export class AuthService {
       // Apple sends the name only to the client, only on the first authorization.
       displayName: identity.name ?? input.displayName ?? "",
     });
-    return this.startSession(user, created, userAgent);
+    return this.firstStepDone(user, created, userAgent, provider);
   }
 
   async linkIdToken(userId: string, provider: IdProvider, idToken: string, nonce: string) {
@@ -104,7 +128,7 @@ export class AuthService {
     });
   }
 
-  async signInWithEmailToken(token: string, userAgent: string | null): Promise<SignInResult> {
+  async signInWithEmailToken(token: string, userAgent: string | null): Promise<SignInOutcome> {
     const { email } = await this.repos.loginTokens.consume(token, "sign_in");
     const { user, created } = await this.repos.users.findOrCreateByIdentity({
       provider: "email",
@@ -112,7 +136,59 @@ export class AuthService {
       email,
       displayName: "",
     });
-    return this.startSession(user, created, userAgent);
+    return this.firstStepDone(user, created, userAgent, "email");
+  }
+
+  /** Options for signing in with a passkey alone (the device offers this site's passkeys). */
+  passkeyOptions() {
+    return this.passkeys.authenticationOptions("sign_in");
+  }
+
+  /** A passkey is possession and biometrics or PIN in one: enough on its own. */
+  async signInWithPasskey(
+    challengeId: string,
+    response: AuthenticationResponseJSON,
+    userAgent: string | null,
+  ): Promise<SignInResult> {
+    const challenge = await this.repos.security.consumeChallenge({ id: challengeId }, "sign_in");
+    const { userId } = await this.passkeys.verify(challenge, response);
+    const user = await this.repos.users.get(userId);
+    return this.startSession(user, false, userAgent, ["passkey"]);
+  }
+
+  /** The second step of a sign-in: the passkey answer for the pending first step. */
+  async completeSecondStep(
+    mfaToken: string,
+    response: AuthenticationResponseJSON,
+    userAgent: string | null,
+  ): Promise<SignInResult> {
+    const challenge = await this.repos.security.consumeChallenge(
+      { bindingHash: sha256(mfaToken) },
+      "mfa",
+    );
+    const { userId } = await this.passkeys.verify(challenge, response);
+    const user = await this.repos.users.get(userId);
+    const first = (challenge.method ?? "email") as Method;
+    return this.startSession(user, false, userAgent, [first, "passkey"]);
+  }
+
+  /** After Google, Apple or email: a session, or the passkey step when the account asks for it. */
+  private async firstStepDone(
+    user: User,
+    created: boolean,
+    userAgent: string | null,
+    method: Method,
+  ): Promise<SignInOutcome> {
+    if (!created && (await this.repos.security.requirePasskey(user.id))) {
+      const mfaToken = newSecondStepToken();
+      const { options } = await this.passkeys.authenticationOptions("mfa", {
+        userId: user.id,
+        bindingHash: sha256(mfaToken),
+        method,
+      });
+      return { mfaRequired: true, mfaToken, options };
+    }
+    return this.startSession(user, created, userAgent, [method]);
   }
 
   async linkEmailToken(userId: string, token: string) {
@@ -144,12 +220,19 @@ export class AuthService {
     user: User,
     created: boolean,
     userAgent: string | null,
+    amr: Method[],
   ): Promise<SignInResult> {
     // An operator listed in ADMIN_EMAILS becomes admin at sign-in (startup sync does the rest).
     const email = user.email?.toLowerCase();
     if (email && !user.roles.includes("admin") && this.isAdminEmail(email))
       user = { ...user, roles: await this.repos.users.addRole(user.id, "admin") };
-    const session = await this.repos.sessions.create(user.id, userAgent);
+    const session = await this.repos.sessions.create(user.id, userAgent, {
+      amr,
+      verified: amr.includes("passkey"),
+    });
+    const device = describeDevice(userAgent);
+    await this.repos.security.record(user.id, "sign_in", { method: amr.join("+"), device });
+    if (!created) await this.alert(user, device, amr);
     return {
       accessToken: await this.tokens.issue({ userId: user.id, sessionId: session.sessionId }),
       expiresIn: this.tokens.ttlSeconds,
@@ -158,5 +241,36 @@ export class AuthService {
       user,
       created,
     };
+  }
+
+  /**
+   * Tells the person their account was just signed in, so a stranger's sign-in does not go
+   * unnoticed. Best effort: a mail failure never blocks the sign-in.
+   */
+  private async alert(user: User, device: string, amr: Method[]): Promise<void> {
+    if (!this.config.SIGN_IN_ALERTS || !user.email) return;
+    try {
+      const settings = await this.repos.settings.get(user.id);
+      const locale = negotiateLocale({ userPreference: settings.locale, acceptLanguage: null });
+      const { t } = createTranslator(locale);
+      const time = new Intl.DateTimeFormat(locale, {
+        dateStyle: "long",
+        timeStyle: "short",
+        timeZone: settings.timeZone,
+      }).format(new Date());
+      const url = new URL("profile", this.config.PUBLIC_WEB_URL.replace(/\/?$/, "/"));
+      await this.mailer.send({
+        to: user.email,
+        subject: t("email.newSignIn.subject"),
+        text: t("email.newSignIn.body", {
+          device,
+          time,
+          method: amr.map((m) => t(`email.method.${m}`)).join(" + "),
+          url: url.toString(),
+        }),
+      });
+    } catch {
+      // The sign-in stands; the event is in the security log either way.
+    }
   }
 }

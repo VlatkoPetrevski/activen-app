@@ -38,6 +38,19 @@ TRUST_PROXY_HOPS=1
   додава веднаш.
 - Таблата е на `/admin`. Има само збирни бројки, без лични податоци.
 
+## Безбедносни заглавија на web апликацијата (ADR-0010)
+
+API ги праќа сам (helmet). Хостингот на web апликацијата (статички датотеки) треба да ги
+праќа овие:
+
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+- `Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com https://appleid.cdn-apple.com; connect-src 'self' https://api.activen.app https://accounts.google.com; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://accounts.google.com; frame-src https://accounts.google.com https://appleid.apple.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(), microphone=()`
+
+Passkeys се врзани за `activen.app` (`WEBAUTHN_RP_ID`). Не се менува по објавување, бидејќи
+постојните passkeys престануваат да важат.
+
 ## DNS (кога ќе се избере хостинг)
 
 | Запис            | Име         | Вредност                                                                    |

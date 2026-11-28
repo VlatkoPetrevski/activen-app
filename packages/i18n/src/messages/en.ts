@@ -159,6 +159,13 @@ export const en = {
   "email.signIn.subject": "Sign in to ActiveN",
   "email.signIn.body":
     "Hi,\n\nUse this link to sign in to ActiveN. It works once and expires in {minutes} minutes:\n\n{url}\n\nIf you did not ask for it, ignore this email — nobody can sign in without the link.",
+  "email.newSignIn.subject": "New sign-in to ActiveN",
+  "email.newSignIn.body":
+    "Hi,\n\nSomeone just signed in to your ActiveN account:\n\nDevice: {device}\nMethod: {method}\nTime: {time}\n\nIf this was you, there is nothing to do.\n\nIf it was not you, open your profile, sign out all devices and turn on two-step sign-in with a passkey:\n{url}",
+  "email.method.google": "Google",
+  "email.method.apple": "Apple",
+  "email.method.email": "email link",
+  "email.method.passkey": "passkey",
   "email.link.subject": "Confirm your email for ActiveN",
   "email.link.body":
     "Hi,\n\nUse this link to add this email as a sign-in method to your ActiveN account. It works once and expires in {minutes} minutes:\n\n{url}\n\nIf you did not ask for it, ignore this email.",

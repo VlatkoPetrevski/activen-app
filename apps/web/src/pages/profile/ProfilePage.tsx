@@ -8,6 +8,7 @@ import { Icon } from "../../ui/Icon.js";
 import { QueryView } from "../../ui/States.js";
 import { PreferenceSections } from "./PreferenceSections.js";
 import { Section } from "./Section.js";
+import { SecuritySection } from "./SecuritySection.js";
 
 export function ProfilePage() {
   const api = useApi();
@@ -110,6 +111,8 @@ export function ProfilePage() {
           ))}
         </div>
       </Section>
+
+      <SecuritySection />
 
       <Section title={t("profile.devices")}>
         <QueryView query={sessions}>

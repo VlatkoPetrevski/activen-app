@@ -23,13 +23,28 @@ function fake(responses: ((call: Call) => Response)[]) {
 const headers = (c: Call) => c.init.headers as Record<string, string>;
 
 describe("HttpApi", () => {
+  it("keeps no token while a sign-in waits for its passkey, then signs in with it", async () => {
+    const { fn, calls } = fake([
+      () => json(200, { mfaRequired: true, mfaToken: "m".repeat(40), options: { challenge: "c" } }),
+      () => json(200, { accessToken: "at-2", user: { id: "u" }, created: false }),
+      () => json(200, { user: { id: "u" } }),
+    ]);
+    const api = new HttpApi("https://api.test", fn);
+    expect(await api.verifyEmailSignIn("token-123")).toMatchObject({ mfaRequired: true });
+    await api.completeSecondStep("m".repeat(40), { id: "x" });
+    expect(calls[1]!.url).toBe("https://api.test/v1/auth/passkey/second-step");
+    expect(JSON.parse(String(calls[1]!.init.body))).toMatchObject({ mfaToken: "m".repeat(40) });
+    await api.me();
+    expect(headers(calls[2]!).Authorization).toBe("Bearer at-2");
+  });
+
   it("signs in, keeps the access token in memory and sends it", async () => {
     const { fn, calls } = fake([
       () => json(200, { accessToken: "at-1", user: { id: "u" }, created: true }),
       () => json(200, { user: { id: "u" } }),
     ]);
     const api = new HttpApi("https://api.test", fn);
-    expect((await api.verifyEmailSignIn("token-123")).created).toBe(true);
+    expect(await api.verifyEmailSignIn("token-123")).toMatchObject({ created: true });
     await api.me();
     expect(calls[0]!.url).toBe("https://api.test/v1/auth/email/verify");
     expect(headers(calls[0]!)["X-Requested-With"]).toBe("activen");

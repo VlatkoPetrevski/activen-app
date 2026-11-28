@@ -3,6 +3,7 @@ import { Module, VersioningType, type DynamicModule, type INestApplication } fro
 import { APP_GUARD, NestFactory } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 import type { Express } from "express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { randomUUID } from "node:crypto";
@@ -14,6 +15,8 @@ import { AdminController } from "./admin/admin.controller.js";
 import { AuthController, WellKnownController } from "./auth/auth.controller.js";
 import { AuthGuard } from "./auth/auth.guard.js";
 import { AuthService } from "./auth/auth.service.js";
+import { PasskeyService } from "./auth/passkeys.service.js";
+import { SecurityController } from "./auth/security.controller.js";
 import { IdTokenVerifier, remoteIdTokenKeys, type IdTokenKeys } from "./auth/id-token.verifier.js";
 import { LogMailer, SmtpMailer, type Mailer } from "./auth/mailer.js";
 import { TokenService } from "./auth/token.service.js";
@@ -122,6 +125,7 @@ export class AppModule {
         ConnectionsController,
         PolarCallbackController,
         AdminController,
+        SecurityController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -139,6 +143,7 @@ export class AppModule {
           useValue: overrides.mailer ?? mailerFor(config),
         },
         AuthService,
+        PasskeyService,
         AdminBootstrap,
         TrainingService,
         BriefingService,
@@ -192,6 +197,22 @@ export async function createApp(
     rawBody: true,
   });
   (app.getHttpAdapter().getInstance() as Express).set("trust proxy", config.TRUST_PROXY_HOPS);
+  // Security headers. The API serves JSON only, so its policy is the strictest; /docs (Swagger UI)
+  // needs its own scripts and styles.
+  const strict = helmet({
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    crossOriginResourcePolicy: { policy: "same-site" },
+    referrerPolicy: { policy: "no-referrer" },
+    strictTransportSecurity: config.NODE_ENV === "production" && {
+      maxAge: 63_072_000,
+      includeSubDomains: true,
+      preload: true,
+    },
+  });
+  const docs = helmet({ contentSecurityPolicy: false, strictTransportSecurity: false });
+  app.use((req: { path: string }, res: unknown, next: () => void) =>
+    (req.path.startsWith("/docs") ? docs : strict)(req as never, res as never, next),
+  );
   app.use(cookieParser());
   app.useLogger(app.get(PinoLogger));
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });

@@ -69,6 +69,8 @@ export const users = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    /** Sign-in with Google, Apple or email also needs a passkey (two steps). */
+    requirePasskey: boolean("require_passkey").notNull().default(false),
   },
   (t) => [
     uniqueIndex("users_email_uq")
@@ -126,8 +128,74 @@ export const sessions = pgTable(
     revokedReason: text("revoked_reason"),
     /** Short device label for the "signed-in devices" list (truncated User-Agent). */
     userAgent: text("user_agent"),
+    /** How the session was started: google, apple, email, passkey (RFC 8176 style). */
+    amr: text("amr")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Last time a passkey was verified in this session (sign-in, second step or step-up). */
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+/** WebAuthn credentials (passkeys). Only the public key is stored; the private key never leaves the device. */
+export const passkeys = pgTable(
+  "passkeys",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Credential ID, base64url. */
+    credentialId: text("credential_id").notNull(),
+    publicKey: bytea("public_key").notNull(),
+    /** Signature counter (0 for most synced passkeys); a decrease means a cloned authenticator. */
+    counter: bigint("counter", { mode: "number" }).notNull().default(0),
+    transports: text("transports")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** singleDevice / multiDevice (synced, e.g. iCloud Keychain, Google Password Manager). */
+    deviceType: text("device_type").notNull(),
+    backedUp: boolean("backed_up").notNull().default(false),
+    name: text("name").notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("passkeys_credential_uq").on(t.credentialId),
+    index("passkeys_user_idx").on(t.userId),
+    check("passkeys_name_ck", sql`char_length(${t.name}) between 1 and 60`),
+  ],
+);
+
+/**
+ * One-time WebAuthn challenges (5 minutes). A sign-in waiting for its second step keeps here the
+ * hash of the token the client holds and the user it is for.
+ */
+export const authChallenges = pgTable(
+  "auth_challenges",
+  {
+    id: id(),
+    purpose: text("purpose", { enum: ["register", "sign_in", "mfa", "step_up"] }).notNull(),
+    challenge: text("challenge").notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    /** SHA-256 of the second-step token (purpose mfa) or the session (step_up). */
+    bindingHash: text("binding_hash"),
+    /** The first factor of a pending two-step sign-in (google, apple, email). */
+    method: text("method"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("auth_challenges_expires_idx").on(t.expiresAt),
+    check(
+      "auth_challenges_purpose_ck",
+      sql`${t.purpose} in ('register', 'sign_in', 'mfa', 'step_up')`,
+    ),
+  ],
 );
 
 /** Refresh tokens are stored only as SHA-256 hashes; a used token is never valid again. */

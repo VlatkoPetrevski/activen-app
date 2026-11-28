@@ -71,6 +71,13 @@
       "when": 1795514970382,
       "tag": "0009_athlete_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795901974634,
+      "tag": "0010_passkeys",
+      "breakpoints": true
     }
   ]
 }

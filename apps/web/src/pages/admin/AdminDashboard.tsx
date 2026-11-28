@@ -5,7 +5,13 @@ import { useApi } from "../../api/ApiContext.js";
 import { useI18n, type T } from "../../i18n/I18nContext.js";
 import { vendorName } from "../../lib/vendors.js";
 import { BarList, ChartCard, Columns, Donut, Line, SERIES, StatTile } from "../../ui/charts.js";
+import { Link } from "react-router";
+import { ApiError } from "../../api/api.js";
+import { confirmWithPasskey, isCancelled } from "../../lib/passkeys.js";
+import { needsStepUp } from "../../lib/stepUp.js";
+import { Icon } from "../../ui/Icon.js";
 import { QueryView } from "../../ui/States.js";
+import { useState } from "react";
 import { Tabs } from "../../ui/Tabs.js";
 
 const weekLabel = (d: string) => `${Number(d.slice(8))}.${Number(d.slice(5, 7))}`;
@@ -597,6 +603,65 @@ function Activity({ d }: { d: AdminOverviewDto }) {
   );
 }
 
+/** Platform data opens after a passkey check (the server asks for one in the last 12 hours). */
+function StepUpGate({ onConfirmed }: { onConfirmed(): void }) {
+  const api = useApi();
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<"none" | "cancelled" | "noPasskey" | "failed">("none");
+  const confirm = async () => {
+    setBusy(true);
+    setError("none");
+    try {
+      await confirmWithPasskey(api);
+      onConfirmed();
+    } catch (e) {
+      setError(
+        isCancelled(e)
+          ? "cancelled"
+          : e instanceof ApiError && e.status === 409
+            ? "noPasskey"
+            : "failed",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card stack step-up-card" aria-labelledby="step-up-title">
+      <div className="row" style={{ gap: 10 }}>
+        <span className="passkey-badge" aria-hidden>
+          <Icon name="shield" size={20} />
+        </span>
+        <h2 id="step-up-title">{t("security.stepUp.title")}</h2>
+      </div>
+      <p className="muted">{t("security.stepUp.text")}</p>
+      {error === "noPasskey" ? (
+        <div className="alert info stack" role="status">
+          <span>{t("security.stepUp.noPasskey")}</span>
+          <Link to="/profile" className="btn btn-primary btn-small">
+            {t("security.stepUp.toProfile")}
+          </Link>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={busy}
+          onClick={() => void confirm()}
+        >
+          <Icon name="key" size={18} /> {t("security.stepUp.confirm")}
+        </button>
+      )}
+      {(error === "cancelled" || error === "failed") && (
+        <div className="alert error" role="alert">
+          {t(error === "cancelled" ? "security.cancelled" : "common.error")}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** The operators' view of the platform: aggregates only, refreshed every few minutes. */
 export function AdminDashboard() {
   const api = useApi();
@@ -605,6 +670,7 @@ export function AdminDashboard() {
     queryKey: ["admin", "overview"],
     queryFn: () => api.adminOverview(),
     refetchInterval: 5 * 60_000,
+    retry: (count, e) => !needsStepUp(e) && count < 1,
   });
   return (
     <div className="stack-l">
@@ -612,28 +678,32 @@ export function AdminDashboard() {
         <h1>{t("admin.title")}</h1>
         <p className="muted">{t("admin.subtitle")}</p>
       </div>
-      <QueryView query={query}>
-        {(d) => (
-          <>
-            <Tabs
-              label={t("admin.title")}
-              tabs={[
-                { key: "overview", title: t("admin.tab.overview"), content: <Overview d={d} /> },
-                { key: "users", title: t("admin.tab.users"), content: <Users d={d} /> },
-                { key: "regions", title: t("admin.tab.regions"), content: <Regions d={d} /> },
-                { key: "coaches", title: t("admin.tab.coaches"), content: <Coaches d={d} /> },
-                { key: "activity", title: t("admin.tab.activity"), content: <Activity d={d} /> },
-              ]}
-            />
-            <p className="tiny muted">
-              {t("admin.generated", {
-                time: `${f.date(d.generatedAt.slice(0, 10), "long")}, ${d.generatedAt.slice(11, 16)} UTC`,
-              })}{" "}
-              {t("admin.privacy")}
-            </p>
-          </>
-        )}
-      </QueryView>
+      {needsStepUp(query.error) ? (
+        <StepUpGate onConfirmed={() => void query.refetch()} />
+      ) : (
+        <QueryView query={query}>
+          {(d) => (
+            <>
+              <Tabs
+                label={t("admin.title")}
+                tabs={[
+                  { key: "overview", title: t("admin.tab.overview"), content: <Overview d={d} /> },
+                  { key: "users", title: t("admin.tab.users"), content: <Users d={d} /> },
+                  { key: "regions", title: t("admin.tab.regions"), content: <Regions d={d} /> },
+                  { key: "coaches", title: t("admin.tab.coaches"), content: <Coaches d={d} /> },
+                  { key: "activity", title: t("admin.tab.activity"), content: <Activity d={d} /> },
+                ]}
+              />
+              <p className="tiny muted">
+                {t("admin.generated", {
+                  time: `${f.date(d.generatedAt.slice(0, 10), "long")}, ${d.generatedAt.slice(11, 16)} UTC`,
+                })}{" "}
+                {t("admin.privacy")}
+              </p>
+            </>
+          )}
+        </QueryView>
+      )}
     </div>
   );
 }

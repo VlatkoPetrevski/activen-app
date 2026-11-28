@@ -8,8 +8,8 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { REPOSITORIES, TOKEN_SERVICE } from "../tokens.js";
-import type { AppRequest } from "./auth.types.js";
-import { IS_PUBLIC, REQUIRED_ROLES } from "./decorators.js";
+import { ageSeconds, StepUpRequiredError, type AppRequest } from "./auth.types.js";
+import { IS_PUBLIC, REQUIRED_ROLES, STEP_UP } from "./decorators.js";
 import type { TokenService } from "./token.service.js";
 
 /**
@@ -32,13 +32,23 @@ export class AuthGuard implements CanActivate {
     const [scheme, token] = (req.headers.authorization ?? "").split(" ");
     if (scheme?.toLowerCase() !== "bearer" || !token) throw new AuthError("invalid");
     const claims = await this.tokens.verify(token);
-    if (!(await this.repos.sessions.isActive(claims.sessionId))) throw new AuthError("revoked");
+    const session = await this.repos.sessions.state(claims.sessionId);
+    if (!session) throw new AuthError("revoked");
     const roles = await this.repos.users.roles(claims.userId);
-    req.auth = { ...claims, roles };
+    req.auth = {
+      ...claims,
+      roles,
+      sessionCreatedAt: session.createdAt,
+      verifiedAt: session.verifiedAt,
+    };
 
     const required = this.reflector.getAllAndOverride<Role[] | undefined>(REQUIRED_ROLES, targets);
     if (required?.length && !required.some((r) => roles.includes(r)))
       throw new ForbiddenException(`Requires role: ${required.join(" or ")}`);
+
+    const stepUp = this.reflector.getAllAndOverride<number | undefined>(STEP_UP, targets);
+    if (stepUp !== undefined && ageSeconds(session.verifiedAt) > stepUp)
+      throw new StepUpRequiredError("step_up_required");
     return true;
   }
 }

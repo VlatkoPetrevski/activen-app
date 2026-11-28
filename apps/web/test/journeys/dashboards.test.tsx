@@ -69,6 +69,10 @@ describe("platform dashboard", () => {
   it("shows growth, users, regions, coaches and sources to an operator", async () => {
     const { user } = start();
     await asAdmin(user);
+    // Platform data opens after a passkey check (step-up).
+    expect(await screen.findByRole("heading", { name: "Потврди дека си ти" })).toBeInTheDocument();
+    expect(screen.queryByText("Залепеност (DAU/MAU)")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Потврди со passkey" }));
     expect(await screen.findByText("Залепеност (DAU/MAU)")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Раст на корисници" })).toBeInTheDocument();
 

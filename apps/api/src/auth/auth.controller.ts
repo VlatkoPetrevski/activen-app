@@ -19,12 +19,20 @@ import {
   EmailVerify,
   IdTokenSignIn,
   LogoutBody,
+  PasskeySignIn,
   RefreshBody,
+  SecondStep,
 } from "@activen/contracts/requests";
+import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import type { AppConfig } from "../config.js";
 import { APP_CONFIG, TOKEN_SERVICE } from "../tokens.js";
 import { ApiZodBody, ValidBody } from "../validation.js";
-import { AuthService, type RefreshResult, type SignInResult } from "./auth.service.js";
+import {
+  AuthService,
+  isSecondStep,
+  type RefreshResult,
+  type SignInOutcome,
+} from "./auth.service.js";
 import type { AppRequest } from "./auth.types.js";
 import { Public } from "./decorators.js";
 import type { TokenService } from "./token.service.js";
@@ -114,6 +122,53 @@ export class AuthController {
     );
   }
 
+  @Post("passkey/options")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Challenge for signing in with a passkey (WebAuthn, usernameless)" })
+  passkeyOptions() {
+    return this.auth.passkeyOptions();
+  }
+
+  @Post("passkey")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Sign in with a passkey" })
+  @ApiZodBody(PasskeySignIn)
+  async passkey(
+    @ValidBody(PasskeySignIn) body: z.output<typeof PasskeySignIn>,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.respond(
+      await this.auth.signInWithPasskey(
+        body.challengeId,
+        body.response as unknown as AuthenticationResponseJSON,
+        userAgent(req),
+      ),
+      body.client,
+      res,
+    );
+  }
+
+  @Post("passkey/second-step")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Finish a two-step sign-in with the account's passkey" })
+  @ApiZodBody(SecondStep)
+  async secondStep(
+    @ValidBody(SecondStep) body: z.output<typeof SecondStep>,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.respond(
+      await this.auth.completeSecondStep(
+        body.mfaToken,
+        body.response as unknown as AuthenticationResponseJSON,
+        userAgent(req),
+      ),
+      body.client,
+      res,
+    );
+  }
+
   @Post("refresh")
   @HttpCode(200)
   @ApiOperation({ summary: "New access token; the refresh token rotates" })
@@ -164,10 +219,12 @@ export class AuthController {
   }
 
   private respond(
-    result: SignInResult | RefreshResult,
+    result: SignInOutcome | RefreshResult,
     clientKind: "web" | "native",
     res: Response,
   ) {
+    // Second step pending: no tokens and no cookie yet.
+    if (isSecondStep(result)) return result;
     const { refreshToken, ...rest } = result;
     const body = { tokenType: "Bearer", ...rest };
     if (clientKind === "native") return { ...body, refreshToken };
