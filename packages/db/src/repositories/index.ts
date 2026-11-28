@@ -1,4 +1,5 @@
 import type { Db } from "../client.js";
+import { AdminStatsRepository } from "./admin-stats.js";
 import { ActivitiesRepository } from "./activities.js";
 import { ActivityFilesRepository } from "./activity-files.js";
 import { CoachingRepository } from "./coaching.js";
@@ -33,6 +34,7 @@ export interface Repositories {
   wellness: WellnessRepository;
   notifications: NotificationsRepository;
   goals: GoalsRepository;
+  adminStats: AdminStatsRepository;
 }
 
 export interface RepositoryOptions {
@@ -58,5 +60,6 @@ export function createRepositories(db: Db, options: RepositoryOptions = {}): Rep
     wellness: new WellnessRepository(db),
     notifications: new NotificationsRepository(db),
     goals: new GoalsRepository(db),
+    adminStats: new AdminStatsRepository(db),
   };
 }

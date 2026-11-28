@@ -9,6 +9,8 @@ import { randomUUID } from "node:crypto";
 import { LoggerModule, Logger as PinoLogger } from "nestjs-pino";
 import type { AppConfig } from "./config.js";
 import { DatabaseModule } from "./database.module.js";
+import { AdminBootstrap } from "./admin/admin-bootstrap.js";
+import { AdminController } from "./admin/admin.controller.js";
 import { AuthController, WellKnownController } from "./auth/auth.controller.js";
 import { AuthGuard } from "./auth/auth.guard.js";
 import { AuthService } from "./auth/auth.service.js";
@@ -119,6 +121,7 @@ export class AppModule {
         ImportsController,
         ConnectionsController,
         PolarCallbackController,
+        AdminController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -136,6 +139,7 @@ export class AppModule {
           useValue: overrides.mailer ?? mailerFor(config),
         },
         AuthService,
+        AdminBootstrap,
         TrainingService,
         BriefingService,
         BriefingReminderWorker,

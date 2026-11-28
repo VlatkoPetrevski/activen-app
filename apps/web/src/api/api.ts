@@ -27,6 +27,8 @@ import type {
   ManualActivityInput,
   HrZonesDto,
   GoalDto,
+  TeamInsightsDto,
+  AdminOverviewDto,
 } from "@activen/contracts";
 import type { AthleteSettings, LocalDate, WorkoutStructure } from "@activen/domain";
 import type { z } from "zod";
@@ -80,7 +82,7 @@ export interface Api {
     nonce: string,
     displayName?: string,
   ): Promise<SignInResponse>;
-  signInDemo?(persona: "athlete" | "coach"): Promise<void>;
+  signInDemo?(persona: "athlete" | "coach" | "admin"): Promise<void>;
   signOut(): Promise<void>;
 
   me(): Promise<MeDto>;
@@ -151,6 +153,10 @@ export interface Api {
   /** Analytics overview of the active athletes, attention first. */
   coachAnalytics(): Promise<AnalyticsSummaryDto[]>;
   athleteAnalytics(athleteId: string): Promise<AthleteAnalyticsDto>;
+  /** The coach's team dashboard (all active athletes, their goals and suggestions). */
+  coachInsights(): Promise<TeamInsightsDto>;
+  /** Platform statistics for operators (role admin). */
+  adminOverview(): Promise<AdminOverviewDto>;
   inviteAthlete(email: string): Promise<void>;
   athleteCalendar(athleteId: string, from: LocalDate, to: LocalDate): Promise<CalendarDto>;
   /** One activity of a coached athlete (requires the activities consent). */

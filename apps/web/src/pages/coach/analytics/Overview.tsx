@@ -15,6 +15,8 @@ import { Avatar } from "../../../ui/Avatar.js";
 import { Icon } from "../../../ui/Icon.js";
 import { Segment } from "../../../ui/Segment.js";
 import { Empty, QueryView } from "../../../ui/States.js";
+import { Tabs } from "../../../ui/Tabs.js";
+import { TeamDashboardSection } from "./TeamDashboard.js";
 import { pct } from "./shared.js";
 
 /** Coach analytics overview: the whole team, attention first. */
@@ -134,17 +136,13 @@ function RosterRow({ r }: { r: AnalyticsSummaryDto }) {
   );
 }
 
-/** The team at a glance: KPI tiles, then one expandable row per athlete (attention first). */
-export function CoachAnalytics() {
+/** One expandable row per athlete, attention first, with the roster KPIs. */
+function Roster() {
   const api = useApi();
   const { t } = useI18n();
   const query = useQuery({ queryKey: ["coach", "analytics"], queryFn: () => api.coachAnalytics() });
   return (
     <div className="stack-l">
-      <div>
-        <h1>{t("nav.analytics")}</h1>
-        <p className="muted">{t("analytics.subtitle")}</p>
-      </div>
       <QueryView query={query}>
         {(rows) => {
           if (rows.length === 0)
@@ -190,6 +188,26 @@ export function CoachAnalytics() {
           );
         }}
       </QueryView>
+    </div>
+  );
+}
+
+/** Coach analytics: the team dashboard, and the athletes one by one. */
+export function CoachAnalytics() {
+  const { t } = useI18n();
+  return (
+    <div className="stack-l">
+      <div>
+        <h1>{t("nav.analytics")}</h1>
+        <p className="muted">{t("analytics.subtitle")}</p>
+      </div>
+      <Tabs
+        label={t("nav.analytics")}
+        tabs={[
+          { key: "team", title: t("team.tab"), content: <TeamDashboardSection /> },
+          { key: "athletes", title: t("team.tab.athletes"), content: <Roster /> },
+        ]}
+      />
     </div>
   );
 }

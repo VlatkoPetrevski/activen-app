@@ -83,6 +83,11 @@ const ConfigSchema = z
     POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
     /** How often pending vendor events are retried (0 = only right after a webhook). */
     SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(60),
+    /**
+     * Emails of the platform operators (role `admin`, the platform dashboard). Kept in the hosting
+     * secrets, never in the repository; applied at startup and at each sign-in.
+     */
+    ADMIN_EMAILS: list,
     /** Directory for original uploaded activity files (kept for re-reading, deleted with the account). */
     ACTIVEN_FILE_STORE_DIR: z.string().min(1).default(".data/files"),
   })

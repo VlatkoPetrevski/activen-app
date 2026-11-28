@@ -36,6 +36,10 @@ export class AuthService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
+  private isAdminEmail(email: string): boolean {
+    return this.config.ADMIN_EMAILS.some((e) => e.toLowerCase() === email);
+  }
+
   providers(): Record<IdProvider | "email", boolean> {
     return {
       google: this.idTokens.enabled("google"),
@@ -141,6 +145,10 @@ export class AuthService {
     created: boolean,
     userAgent: string | null,
   ): Promise<SignInResult> {
+    // An operator listed in ADMIN_EMAILS becomes admin at sign-in (startup sync does the rest).
+    const email = user.email?.toLowerCase();
+    if (email && !user.roles.includes("admin") && this.isAdminEmail(email))
+      user = { ...user, roles: await this.repos.users.addRole(user.id, "admin") };
     const session = await this.repos.sessions.create(user.id, userAgent);
     return {
       accessToken: await this.tokens.issue({ userId: user.id, sessionId: session.sessionId }),

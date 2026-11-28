@@ -19,3 +19,4 @@ export * from "./activity-detail.js";
 export * from "./readiness.js";
 export * from "./paces.js";
 export * from "./plan-text.js";
+export * from "./regions.js";

@@ -28,6 +28,11 @@ export async function asCoach(user: User) {
   await screen.findByRole("heading", { name: "Бара внимание" });
 }
 
+export async function asAdmin(user: User) {
+  await user.click(await screen.findByRole("button", { name: "Пробај како администратор" }));
+  await screen.findByRole("heading", { level: 1, name: "Платформа ActiveN" });
+}
+
 /** Main navigation link (the shell renders it in the side bar and the bottom bar). */
 export const nav = async (user: User, name: string | RegExp) =>
   user.click((await screen.findAllByRole("link", { name }))[0]!);

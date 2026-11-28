@@ -111,6 +111,12 @@ export function CoachShell() {
           </nav>
         )}
         <div className="row" style={{ marginLeft: "auto" }}>
+          {!mobile && me.user.roles.includes("admin") && (
+            <NavLink to="/admin" className="btn btn-ghost btn-small">
+              <Icon name="progress" size={16} />
+              <span>{t("admin.badge")}</span>
+            </NavLink>
+          )}
           {!mobile && me.user.roles.includes("athlete") && (
             <NavLink
               to="/"

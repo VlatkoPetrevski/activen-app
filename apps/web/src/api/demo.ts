@@ -17,6 +17,9 @@ import {
   coachRowView,
   progressView,
   sortByAttention,
+  teamInsights,
+  type TeamInsightsDto,
+  type AdminOverviewDto,
   type ActivityDetailDto,
   type AnalyticsSummaryDto,
   type AthleteAnalyticsDto,
@@ -74,8 +77,9 @@ import {
   type PlanPatch,
   type SettingsInput,
 } from "./api.js";
+import { demoAdminOverview } from "./demo-admin.js";
 
-type Persona = "athlete" | "coach";
+type Persona = "athlete" | "coach" | "admin";
 
 interface DemoAthlete {
   id: string;
@@ -514,6 +518,26 @@ export class DemoApi implements Api {
 
   me = async (): Promise<MeDto> => {
     const coach = this.persona === "coach";
+    if (this.persona === "admin") {
+      const a = this.me_();
+      return this.delay({
+        user: {
+          id: "demo-admin",
+          email: "ops@example.com",
+          displayName: "ActiveN Ops",
+          roles: ["admin"],
+        },
+        identities: [
+          {
+            id: "id-admin",
+            provider: "google",
+            email: "ops@example.com",
+            createdAt: "2026-09-01T08:00:00.000Z",
+          },
+        ],
+        settings: a.settings,
+      });
+    }
     const a = this.me_();
     const identity: IdentityDto = {
       id: "id-1",
@@ -1066,6 +1090,20 @@ export class DemoApi implements Api {
   };
   athleteAnalytics = async (athleteId: string) =>
     this.delay(this.analyticsFor(this.athlete(athleteId)));
+  coachInsights = async (): Promise<TeamInsightsDto> => {
+    this.me_();
+    const athletes = [...this.athletes.values()]
+      .filter((a) => a.link?.status === "active")
+      .map((a) => {
+        const goal = this.goalOf(a);
+        return { analytics: this.analyticsFor(a), goal: goal ? goalView(goal) : null };
+      });
+    return this.delay(teamInsights({ today: this.today(), athletes }));
+  };
+  adminOverview = async (): Promise<AdminOverviewDto> => {
+    if (this.persona !== "admin") throw new ApiError(403, "Requires role: admin");
+    return this.delay(demoAdminOverview(this.today(), this.now()));
+  };
   coachAthletes = async (): Promise<CoachAthleteDto[]> => {
     this.me_();
     const today = this.today();

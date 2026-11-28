@@ -13,6 +13,8 @@ import {
   goalView,
   type GoalDto,
   sortByAttention,
+  teamInsights,
+  type TeamInsightsDto,
   type Viewer,
   type AnalyticsSummaryDto,
   type AthleteAnalyticsDto,
@@ -78,23 +80,42 @@ export class CoachController {
     );
   }
 
+  /** Analytics of every active athlete (with the scopes each shares). */
+  private async teamAnalytics(coachId: string) {
+    const links = (await this.repos.coaching.linksOfCoach(coachId)).filter(
+      (l) => l.status === "active",
+    );
+    const names = await this.repos.users.displayNames(links.map((l) => l.athleteId));
+    return Promise.all(
+      links.map(async (l) => {
+        const scopes = await this.repos.coaching.scopes(coachId, l.athleteId);
+        return this.training.analytics(l.athleteId, names.get(l.athleteId) ?? "", scopes);
+      }),
+    );
+  }
+
   @Get("analytics")
   @ApiOperation({
     summary: "Analytics overview of my active athletes (compliance, load, spikes), attention first",
   })
   async analytics(@CurrentAuth() a: AuthContext): Promise<AnalyticsSummaryDto[]> {
-    const links = (await this.repos.coaching.linksOfCoach(a.userId)).filter(
-      (l) => l.status === "active",
-    );
-    const names = await this.repos.users.displayNames(links.map((l) => l.athleteId));
-    const rows = await Promise.all(
-      links.map(async (l) => {
-        const scopes = await this.repos.coaching.scopes(a.userId, l.athleteId);
-        return (await this.training.analytics(l.athleteId, names.get(l.athleteId) ?? "", scopes))
-          .summary;
+    return sortByAttention((await this.teamAnalytics(a.userId)).map((x) => x.summary));
+  }
+
+  @Get("insights")
+  @ApiOperation({
+    summary:
+      "Team dashboard: weekly totals, sport and intensity mix, load and form, races and suggestions",
+  })
+  async insights(@CurrentAuth() a: AuthContext): Promise<TeamInsightsDto> {
+    const team = await this.teamAnalytics(a.userId);
+    const athletes = await Promise.all(
+      team.map(async (analytics) => {
+        const goal = await this.repos.goals.get(analytics.summary.athleteId);
+        return { analytics, goal: goal ? goalView(goal) : null };
       }),
     );
-    return sortByAttention(rows);
+    return teamInsights({ today: await this.training.today(a.userId), athletes });
   }
 
   @Get("athletes/:athleteId/analytics")

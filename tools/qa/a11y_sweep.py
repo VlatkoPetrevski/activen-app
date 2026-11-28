@@ -63,6 +63,7 @@ async def run(width):
             for tab in ("Пораки", "Напредок"):
                 await pg.get_by_role("tab", name=tab).click(); await check(pg, f"{width} coach-athlete-{tab}")
             await section("Анализи"); await check(pg, f"{width} analytics")
+            await pg.get_by_role("tab", name="По спортист").click(); await check(pg, f"{width} analytics-roster")
             await section("Планер"); await check(pg, f"{width} planner")
             await pg.get_by_role("button", name="Додај тренинг", exact=True).click(); await check(pg, f"{width} plan-editor")
             await pg.keyboard.press("Escape")
@@ -75,6 +76,8 @@ async def run(width):
             await pg.locator(".segment.open").get_by_role("link", name="Профил").click(); await check(pg, f"{width} coach-athlete")
             await pg.get_by_role("link", name="Спортисти").first.click(); await pg.wait_for_timeout(500)
             await pg.get_by_role("link", name="Анализи").first.click(); await check(pg, f"{width} analytics")
+            await pg.locator(".chart-table summary").first.click(); await check(pg, f"{width} analytics-table")
+            await pg.get_by_role("tab", name="По спортист").click(); await check(pg, f"{width} analytics-roster")
             await pg.locator(".segment-head").first.click(); await pg.locator(".segment .btn-primary").first.click(); await check(pg, f"{width} analytics-athlete")
             await pg.locator(".an-activity").first.click(); await check(pg, f"{width} analytics-activity")
             await pg.get_by_role("link", name="Планер").first.click(); await check(pg, f"{width} planner")
@@ -89,6 +92,12 @@ async def run(width):
             await pg.keyboard.press("Escape")
             await pg.get_by_role("link", name="Пораки").first.click(); await check(pg, f"{width} messages")
         results.append({"screen":f"{width} coach errors","errors":errors})
+        # Operators' dashboard.
+        base = os.environ.get("BASE", "http://localhost:4173/index.html")
+        await pg.evaluate("sessionStorage.clear()"); await pg.goto(base); await pg.wait_for_timeout(800)
+        await pg.get_by_role("button", name="Пробај како администратор").click(); await check(pg, f"{width} admin")
+        for tab in ("Корисници", "Региони", "Тренери", "Активности и извори"):
+            await pg.get_by_role("tab", name=tab).click(); await check(pg, f"{width} admin-{tab}")
         json.dump(results, open(os.environ.get("OUT", "a11y-report.json"),"w"), ensure_ascii=False, indent=1)
         await b.close()
 async def main():

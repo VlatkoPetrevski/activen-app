@@ -12,3 +12,5 @@ export * from "./imports.js";
 export * from "./briefing.js";
 export * from "./zones.js";
 export * from "./goals.js";
+export * from "./team.js";
+export * from "./admin.js";

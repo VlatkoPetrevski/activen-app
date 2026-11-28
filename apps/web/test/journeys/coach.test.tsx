@@ -119,6 +119,7 @@ describe("coach analytics (demo)", () => {
     const { user } = start();
     await asCoach(user);
     await nav(user, "Анализи");
+    await user.click(await screen.findByRole("tab", { name: "По спортист" }));
     expect(await screen.findByText("Активни спортисти")).toBeInTheDocument();
     // Each athlete is a compact row that expands in place.
     await screen.findByText("Активни спортисти");
@@ -160,6 +161,7 @@ describe("coach analytics (demo)", () => {
     const { user } = start();
     await asCoach(user);
     await nav(user, "Анализи");
+    await user.click(await screen.findByRole("tab", { name: "По спортист" }));
     await screen.findByText("Активни спортисти");
     await user.click(screen.getByRole("button", { name: /^Влатко Петревски/ }));
     await user.click(screen.getByRole("link", { name: /^Анализа: Влатко/ }));

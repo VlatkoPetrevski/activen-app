@@ -26,6 +26,8 @@ import type {
   ManualActivityInput,
   HrZonesDto,
   GoalDto,
+  TeamInsightsDto,
+  AdminOverviewDto,
 } from "@activen/contracts";
 import type { AthleteSettings, LocalDate, WorkoutStructure } from "@activen/domain";
 import {
@@ -254,6 +256,8 @@ export class HttpApi implements Api {
       locale,
     });
   coachAnalytics = () => this.request<AnalyticsSummaryDto[]>("GET", "/v1/coach/analytics");
+  coachInsights = () => this.request<TeamInsightsDto>("GET", "/v1/coach/insights");
+  adminOverview = () => this.request<AdminOverviewDto>("GET", "/v1/admin/overview");
   athleteAnalytics = (athleteId: string) =>
     this.request<AthleteAnalyticsDto>("GET", `/v1/coach/athletes/${athleteId}/analytics`);
   athleteActivity = (athleteId: string, id: string) =>
