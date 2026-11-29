@@ -297,6 +297,7 @@ export const uiEn = {
   "weather.unavailable": "Weather is not available right now.",
   "weather.source": "Data: Open-Meteo",
   "weather.particles": "PM2.5 {pm25} · PM10 {pm10} µg/m³",
+  "weather.scrubHint": "Drag along the chart to see any hour.",
   "weather.now": "now",
   "weather.here": "Your location",
   "readiness.short.hrv": "HRV",

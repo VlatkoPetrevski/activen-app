@@ -304,6 +304,7 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "weather.unavailable": "Времето моментално не е достапно.",
   "weather.source": "Податоци: Open-Meteo",
   "weather.particles": "PM2.5 {pm25} · PM10 {pm10} µg/m³",
+  "weather.scrubHint": "Повлечи по графиконот за да го видиш секој час.",
   "weather.now": "сега",
   "weather.here": "Твоја локација",
   "readiness.short.hrv": "HRV",

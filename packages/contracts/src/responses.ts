@@ -286,6 +286,9 @@ export interface WeatherDto {
     precipitationProbability: number | null;
     weatherCode: number;
     europeanAqi: number | null;
+    /** Feels-like °C and wind km/h for the hour (null when the source has none). */
+    apparentTemperature?: number | null;
+    windSpeedKmh?: number | null;
   }[];
   airQuality: { europeanAqi: number; pm2_5: number | null; pm10: number | null } | null;
 }

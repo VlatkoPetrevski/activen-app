@@ -401,6 +401,8 @@ export function buildDemoWeather(seed = 3): WeatherDto {
         hour >= 19 ? Math.round(r.between(10, 30)) : Math.round(r.between(0, 8)),
       weatherCode: hour < 8 ? 45 : hour < 11 ? 2 : hour < 17 ? 1 : 3,
       europeanAqi: Math.round(r.between(38, 48) + morningSmog),
+      apparentTemperature: Math.round((temperature - r.between(1, 3)) * 10) / 10,
+      windSpeedKmh: Math.round(r.between(4, 16)),
     };
   });
   const now = hourly[8] ?? { temperature: 6, europeanAqi: 60 };

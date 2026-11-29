@@ -6,9 +6,10 @@ import {
   type WeatherCondition,
 } from "@activen/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import type { Formatter } from "@activen/i18n";
+import { useRef, useState } from "react";
 import { useApi } from "../api/ApiContext.js";
-import { useI18n } from "../i18n/I18nContext.js";
+import { useI18n, type T } from "../i18n/I18nContext.js";
 import {
   defaultPlace,
   knownPlaces,
@@ -58,14 +59,46 @@ export function WeatherIcon({
   );
 }
 
-/** Temperature line with night shading, rain bars and an air-quality strip, hour by hour. */
+/** The hour, its sky and temperature: the readout's first line. */
+function hourHead(t: T, f: Formatter, h: WeatherDto["hourly"][number]): string {
+  return `${hh(h.hour)} · ${t(`weather.condition.${weatherCondition(h.weatherCode)}`)} · ${f.temperature(h.temperature)}`;
+}
+
+/** The rest of the hour: feels-like, rain, wind, air. */
+function hourDetails(t: T, f: Formatter, h: WeatherDto["hourly"][number]): string[] {
+  const parts: string[] = [];
+  if (h.apparentTemperature !== null && h.apparentTemperature !== undefined)
+    parts.push(t("weather.feelsLike", { value: f.temperature(h.apparentTemperature) }));
+  if (h.precipitationProbability !== null)
+    parts.push(`${t("weather.precip")} ${h.precipitationProbability} %`);
+  if (h.windSpeedKmh !== null && h.windSpeedKmh !== undefined)
+    parts.push(`${t("weather.wind")} ${f.speed(h.windSpeedKmh / 3.6)}`);
+  if (h.europeanAqi !== null)
+    parts.push(`${t("weather.aqi")}: ${t(`weather.aqi.${aqiLevel(h.europeanAqi)}`)}`);
+  return parts;
+}
+
+/** One hour in words: what the slider says. */
+function hourText(t: T, f: Formatter, h: WeatherDto["hourly"][number]): string {
+  return [hourHead(t, f, h), ...hourDetails(t, f, h)].join(" · ");
+}
+
+/**
+ * Temperature line with night shading, rain bars and an air-quality strip, hour by hour. The
+ * hours stay fixed; drag along the chart (touch or mouse), or use the arrow keys, and the readout
+ * above shows that hour: sky, temperature, feels-like, rain, wind and air.
+ */
 function HourlyChart({ w, nowHour }: { w: WeatherDto; nowHour: number }) {
   const { t, f } = useI18n();
+  const hours = w.hourly;
+  const nowI = hours.findIndex((h) => h.hour === nowHour);
+  const [picked, setPicked] = useState(Math.max(0, nowI));
+  const svg = useRef<SVGSVGElement>(null);
+  const dragging = useRef(false);
   const W = 600;
   const H = 170;
   const top = 26;
   const plotH = 86;
-  const hours = w.hourly;
   if (hours.length === 0) return null;
   const temps = hours.map((h) => h.temperature);
   const lo = Math.min(...temps) - 1;
@@ -79,53 +112,106 @@ function HourlyChart({ w, nowHour }: { w: WeatherDto; nowHour: number }) {
   const slot = W / hours.length;
   const maxI = temps.indexOf(Math.max(...temps));
   const minI = temps.indexOf(Math.min(...temps));
-  const nowI = hours.findIndex((h) => h.hour === nowHour);
-  const label = hours.map((h) => `${hh(h.hour)} ${f.temperature(h.temperature)}`).join(", ");
+  const sel = Math.min(picked, hours.length - 1);
+  const selected = hours[sel]!;
+  const pick = (clientX: number) => {
+    const box = svg.current?.getBoundingClientRect();
+    if (!box || box.width === 0) return;
+    const i = Math.floor(((clientX - box.left) / box.width) * hours.length);
+    setPicked(Math.max(0, Math.min(hours.length - 1, i)));
+  };
   return (
-    <svg
-      className="hourly"
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label={`${t("weather.hourly")}: ${label}`}
-    >
-      {hours.map((h, i) =>
-        isNight(w, h.hour) ? (
-          <rect
-            key={`n${i}`}
-            x={i * slot}
-            y={top - 6}
-            width={slot}
-            height={plotH + 6}
-            fill="var(--bg-sunken)"
-          />
-        ) : null,
-      )}
-      <path d={area} fill="var(--accent)" opacity={0.14} />
-      <path d={line} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinejoin="round" />
-      {hours.map((h, i) =>
-        h.precipitationProbability ? (
-          <rect
-            key={`p${i}`}
-            x={i * slot + slot * 0.25}
-            y={top + plotH - (h.precipitationProbability / 100) * 30}
-            width={slot * 0.5}
-            height={(h.precipitationProbability / 100) * 30}
-            fill="var(--teal)"
-            opacity={0.45}
-            rx={2}
-          />
-        ) : null,
-      )}
-      {[maxI, minI].map((i) => (
-        <g key={`m${i}`}>
-          <circle cx={x(i)} cy={y(temps[i] ?? 0)} r={3.5} fill="var(--accent)" />
-          <text x={x(i)} y={y(temps[i] ?? 0) - 8} textAnchor="middle" className="hourly-temp">
-            {f.temperature(temps[i] ?? 0)}
-          </text>
-        </g>
-      ))}
-      {nowI >= 0 && (
-        <g>
+    <div className="hourly-wrap">
+      <div className="hourly-readout num" aria-hidden>
+        <WeatherIcon code={selected.weatherCode} isDay={!isNight(w, selected.hour)} />
+        <span className="stack" style={{ gap: 0 }}>
+          <strong className="small">{hourHead(t, f, selected)}</strong>
+          <span className="tiny muted">{hourDetails(t, f, selected).join(" · ")}</span>
+        </span>
+      </div>
+      <svg
+        ref={svg}
+        className="hourly"
+        viewBox={`0 0 ${W} ${H}`}
+        role="slider"
+        tabIndex={0}
+        aria-label={t("weather.hourly")}
+        aria-valuemin={hours[0]!.hour}
+        aria-valuemax={hours[hours.length - 1]!.hour}
+        aria-valuenow={selected.hour}
+        aria-valuetext={hourText(t, f, selected)}
+        onPointerDown={(e) => {
+          dragging.current = true;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          pick(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          // A mouse shows the hour under it; touch and pen while pressed.
+          if (dragging.current || e.pointerType === "mouse") pick(e.clientX);
+        }}
+        onPointerUp={() => (dragging.current = false)}
+        onPointerCancel={() => (dragging.current = false)}
+        onKeyDown={(e) => {
+          const next =
+            e.key === "ArrowRight" || e.key === "ArrowUp"
+              ? sel + 1
+              : e.key === "ArrowLeft" || e.key === "ArrowDown"
+                ? sel - 1
+                : e.key === "Home"
+                  ? 0
+                  : e.key === "End"
+                    ? hours.length - 1
+                    : null;
+          if (next === null) return;
+          e.preventDefault();
+          setPicked(Math.max(0, Math.min(hours.length - 1, next)));
+        }}
+      >
+        {hours.map((h, i) =>
+          isNight(w, h.hour) ? (
+            <rect
+              key={`n${i}`}
+              x={i * slot}
+              y={top - 6}
+              width={slot}
+              height={plotH + 6}
+              fill="var(--bg-sunken)"
+            />
+          ) : null,
+        )}
+        <path d={area} fill="var(--accent)" opacity={0.14} />
+        <path
+          d={line}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+        />
+        {hours.map((h, i) =>
+          h.precipitationProbability ? (
+            <rect
+              key={`p${i}`}
+              x={i * slot + slot * 0.25}
+              y={top + plotH - (h.precipitationProbability / 100) * 30}
+              width={slot * 0.5}
+              height={(h.precipitationProbability / 100) * 30}
+              fill="var(--teal)"
+              opacity={0.45}
+              rx={2}
+            />
+          ) : null,
+        )}
+        {[maxI, minI]
+          .filter((i) => i !== sel)
+          .map((i) => (
+            <g key={`m${i}`}>
+              <circle cx={x(i)} cy={y(temps[i] ?? 0)} r={3.5} fill="var(--accent)" />
+              <text x={x(i)} y={y(temps[i] ?? 0) - 8} textAnchor="middle" className="hourly-temp">
+                {f.temperature(temps[i] ?? 0)}
+              </text>
+            </g>
+          ))}
+        {nowI >= 0 && nowI !== sel && (
           <line
             x1={x(nowI)}
             x2={x(nowI)}
@@ -133,31 +219,56 @@ function HourlyChart({ w, nowHour }: { w: WeatherDto; nowHour: number }) {
             y2={top + plotH}
             stroke="var(--primary)"
             strokeDasharray="3 3"
+            opacity={0.6}
           />
-          <text x={x(nowI)} y={top - 10} textAnchor="middle" className="hourly-now">
-            {t("weather.now")} {f.temperature(hours[nowI]?.temperature ?? 0)}
-          </text>
-        </g>
-      )}
-      {hours.map((h, i) => (
-        <rect
-          key={`a${i}`}
-          x={i * slot + 1}
-          y={top + plotH + 8}
-          width={slot - 2}
-          height={7}
-          rx={2}
-          fill={aqiColor(h.europeanAqi)}
+        )}
+        {/* The chosen hour: a cursor through the chart, its temperature on the line. */}
+        <line
+          x1={x(sel)}
+          x2={x(sel)}
+          y1={top - 6}
+          y2={top + plotH + 16}
+          stroke="var(--primary)"
+          strokeWidth={2}
         />
-      ))}
-      {hours.map((h, i) =>
-        h.hour % 3 === 0 ? (
-          <text key={`l${i}`} x={x(i)} y={H - 6} textAnchor="middle" className="hourly-hour">
-            {String(h.hour).padStart(2, "0")}
-          </text>
-        ) : null,
-      )}
-    </svg>
+        <circle
+          cx={x(sel)}
+          cy={y(selected.temperature)}
+          r={5}
+          fill="var(--primary)"
+          stroke="var(--surface)"
+          strokeWidth={2}
+        />
+        <text
+          x={Math.min(Math.max(x(sel), 40), W - 40)}
+          y={top - 10}
+          textAnchor="middle"
+          className="hourly-now"
+        >
+          {sel === nowI ? `${t("weather.now")} ` : `${hh(selected.hour)} `}
+          {f.temperature(selected.temperature)}
+        </text>
+        {hours.map((h, i) => (
+          <rect
+            key={`a${i}`}
+            x={i * slot + 1}
+            y={top + plotH + 8}
+            width={slot - 2}
+            height={7}
+            rx={2}
+            fill={aqiColor(h.europeanAqi)}
+          />
+        ))}
+        {hours.map((h, i) =>
+          h.hour % 3 === 0 ? (
+            <text key={`l${i}`} x={x(i)} y={H - 6} textAnchor="middle" className="hourly-hour">
+              {String(h.hour).padStart(2, "0")}
+            </text>
+          ) : null,
+        )}
+      </svg>
+      <p className="tiny muted">{t("weather.scrubHint")}</p>
+    </div>
   );
 }
 

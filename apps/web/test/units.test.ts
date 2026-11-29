@@ -62,13 +62,23 @@ describe("open-meteo", () => {
     });
     expect(w.today).toMatchObject({ min: 3, max: 12, sunrise: "06:51", sunset: "16:13" });
     expect(w.hourly).toEqual([
-      { hour: 10, temperature: 8, precipitationProbability: 10, weatherCode: 2, europeanAqi: 52 },
+      {
+        hour: 10,
+        temperature: 8,
+        precipitationProbability: 10,
+        weatherCode: 2,
+        europeanAqi: 52,
+        apparentTemperature: null,
+        windSpeedKmh: null,
+      },
       {
         hour: 11,
         temperature: 9,
         precipitationProbability: null,
         weatherCode: 3,
         europeanAqi: null,
+        apparentTemperature: null,
+        windSpeedKmh: null,
       },
     ]);
     expect(w.airQuality).toEqual({ europeanAqi: 48, pm2_5: 21, pm10: 30 });

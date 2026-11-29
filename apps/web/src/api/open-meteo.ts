@@ -22,6 +22,8 @@ interface ForecastResponse {
     temperature_2m: number[];
     precipitation_probability: (number | null)[];
     weather_code: number[];
+    apparent_temperature?: (number | null)[];
+    wind_speed_10m?: (number | null)[];
   };
   daily: {
     temperature_2m_min: number[];
@@ -77,7 +79,7 @@ export async function fetchWeather(
   const [forecastRes, airRes] = await Promise.all([
     fetchFn(
       `${FORECAST}?${coords}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m` +
-        "&hourly=temperature_2m,precipitation_probability,weather_code" +
+        "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m" +
         "&daily=temperature_2m_min,temperature_2m_max,sunrise,sunset,uv_index_max,precipitation_probability_max",
     ),
     // Air quality is optional: the weather still shows when it fails.
@@ -115,6 +117,8 @@ export async function fetchWeather(
       precipitationProbability: f.hourly.precipitation_probability[i] ?? null,
       weatherCode: f.hourly.weather_code[i] ?? 0,
       europeanAqi: aqiByTime.get(time) ?? null,
+      apparentTemperature: f.hourly.apparent_temperature?.[i] ?? null,
+      windSpeedKmh: f.hourly.wind_speed_10m?.[i] ?? null,
     })),
     airQuality:
       aqi === undefined || aqi === null

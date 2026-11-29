@@ -4163,3 +4163,28 @@ div.import-report {
   padding: 0;
   margin-bottom: 4px;
 }
+/* Weather by the hour: drag (or arrow keys) to read any hour. */
+.hourly-wrap {
+  display: grid;
+  gap: 4px;
+}
+.hourly-readout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.6em;
+  margin: 0;
+  color: var(--text);
+}
+.hourly[role="slider"] {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  border-radius: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+.hourly[role="slider"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

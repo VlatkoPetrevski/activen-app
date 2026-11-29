@@ -22,3 +22,26 @@ describe("weather place", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("weather by the hour", () => {
+  it("reads any hour: the slider moves with the keys and says that hour's weather", async () => {
+    const { user } = start();
+    await asAthlete(user);
+    await user.click(
+      await screen.findByRole("button", {
+        name: /^Делумно облачно|^Ведро|^Облачно|^Магла|^Дожд|^Снег|^Невреме|^Претежно/,
+      }),
+    );
+    const hours = await screen.findByRole("slider", { name: "Денес по часови" });
+    const first = Number(hours.getAttribute("aria-valuenow"));
+    hours.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(Number(hours.getAttribute("aria-valuenow"))).toBe(Math.min(23, first + 1));
+    await user.keyboard("{Home}");
+    expect(hours).toHaveAttribute("aria-valuenow", "0");
+    // The hour's sky, temperature, feels-like, rain, wind and air, in words.
+    expect(hours.getAttribute("aria-valuetext")).toMatch(
+      /^00:00 · .+ · -?\d+° · Се чувствува како -?\d+° · Врнежи \d+ % · Ветер .+ · Воздух: .+$/,
+    );
+  });
+});
