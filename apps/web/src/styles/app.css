@@ -2770,6 +2770,15 @@ button.cmp-cell:hover {
   font-weight: 700;
   font-size: 0.85rem;
 }
+.wstep-hr {
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+  gap: 4px;
+}
+.wstep-hr svg {
+  color: var(--bad);
+}
 .wstep-input {
   width: 76px;
   padding: 4px 8px;

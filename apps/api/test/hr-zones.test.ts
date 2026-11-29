@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { signIn, startHarness, type Harness } from "./harness.js";
+import { link, signIn, signInCoach, startHarness, type Harness } from "./harness.js";
 
 /** Heart-rate zones in the profile: default from max HR, or the athlete's own five zones. */
 let h: Harness;
@@ -45,6 +45,26 @@ describe("heart-rate zones", () => {
     expect(res.body.zones[4]).toMatchObject({ minBpm: 172, maxBpm: null });
     const settings = await h.http().get("/v1/me/settings").set(athlete.auth).expect(200);
     expect(settings.body.hrZones).toEqual({ mode: "manual" });
+  });
+
+  it("shows the athlete's zones to their coach, to give a planned step its pulse", async () => {
+    const athlete = await signIn(h);
+    const coach = await signInCoach(h);
+    // Zones need no extra consent: the coach plans with them, like the goal's paces.
+    await link(h, coach, athlete, []);
+    await h
+      .http()
+      .put("/v1/me/hr-zones")
+      .set(athlete.auth)
+      .send({ lowerBounds: [120, 140, 158, 172] })
+      .expect(200);
+    const res = await h
+      .http()
+      .get(`/v1/coach/athletes/${athlete.id}/hr-zones`)
+      .set(coach.auth)
+      .expect(200);
+    expect(res.body).toMatchObject({ origin: "manual" });
+    expect(res.body.zones[3]).toMatchObject({ minBpm: 158, maxBpm: 171 });
   });
 
   it("refuses bounds that do not rise, out of range or not four", async () => {

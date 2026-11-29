@@ -58,6 +58,11 @@ describe("structured workouts (demo)", () => {
       await within(summary).findAllByText(/HM pace · 4:59 \/km/, undefined, { timeout: 3000 }),
     ).toHaveLength(2);
     expect(within(summary).getByText(/^12,5 km · /)).toBeInTheDocument();
+    // Each step also gets its pulse, from the zones of Влатко's watch app.
+    const pulse = await within(summary).findAllByTitle(/HR зоните на спортистот/);
+    const texts = pulse.map((el) => el.textContent?.trim());
+    expect(texts[0]).toMatch(/^Z1 · до \d+ уд\/мин$/);
+    expect(texts).toContainEqual(expect.stringMatching(/^Z3 · \d+–\d+ уд\/мин$/));
   });
 
   it("keeps the text as written without a structure when the coach chooses so", async () => {

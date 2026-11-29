@@ -38,6 +38,8 @@ const coachRoutes: Route[] = [
   { method: "get", path: (a, i) => `/v1/coach/athletes/${a}/activities/${i.activity}` },
   { method: "get", path: (a) => `/v1/coach/athletes/${a}/progress?weeks=4` },
   { method: "get", path: (a) => `/v1/coach/athletes/${a}/analytics` },
+  { method: "get", path: (a) => `/v1/coach/athletes/${a}/goal` },
+  { method: "get", path: (a) => `/v1/coach/athletes/${a}/hr-zones` },
   { method: "post", path: (a) => `/v1/coach/athletes/${a}/plan`, body: planBody(today) },
   {
     method: "patch",

@@ -1,5 +1,7 @@
 import {
   resolvePace,
+  stepZone,
+  type HrZone,
   type TrainingPaces,
   type StepDuration,
   type StepTarget,
@@ -8,7 +10,7 @@ import {
   type WorkoutStructure,
 } from "@activen/domain";
 import type { Formatter } from "@activen/i18n";
-import { usePaces } from "./PacesContext.js";
+import { useHrZones, usePaces } from "./PacesContext.js";
 import { useI18n, type T } from "../i18n/I18nContext.js";
 import { Icon } from "../ui/Icon.js";
 
@@ -75,6 +77,28 @@ export function workoutSummary(
     .join(" · ");
 }
 
+/** "Z4 · 162–175 уд/мин": the step's zone and its pulse range from the athlete's zones. */
+export function stepHrText(
+  t: T,
+  step: WorkoutStep,
+  paces: TrainingPaces | null,
+  zones: readonly HrZone[],
+): string | null {
+  if (zones.length === 0) return null;
+  const zone = step.target.type === "hr_zone" ? step.target.zone : stepZone(step, paces);
+  const z = zones[Math.min(zone, zones.length) - 1];
+  if (!z) return null;
+  const range =
+    z.minBpm === null && z.maxBpm === null
+      ? null
+      : z.minBpm === null
+        ? t("workout.hr.below", { max: z.maxBpm ?? 0 })
+        : z.maxBpm === null
+          ? t("workout.hr.above", { min: z.minBpm })
+          : `${z.minBpm}–${z.maxBpm}`;
+  return range ? t("workout.hr", { zone, range }) : null;
+}
+
 function StepRow({
   step,
   onChange,
@@ -84,6 +108,8 @@ function StepRow({
 }) {
   const { t, f } = useI18n();
   const paces = usePaces();
+  const zones = useHrZones();
+  const hr = stepHrText(t, step, paces, zones);
   const d = step.duration;
   const value =
     d.type === "distance"
@@ -134,8 +160,17 @@ function StepRow({
       ) : (
         <span className="num">{durationText(f, t, d)}</span>
       )}
-      {step.target.type !== "none" && (
+      {step.target.type !== "none" && step.target.type !== "hr_zone" && (
         <span className="chip teal">{targetText(f, t, step.target, paces)}</span>
+      )}
+      {hr ? (
+        <span className="chip wstep-hr num" title={t("workout.hr.title")}>
+          <Icon name="heart" size={12} /> {hr}
+        </span>
+      ) : (
+        step.target.type === "hr_zone" && (
+          <span className="chip teal">{targetText(f, t, step.target, paces)}</span>
+        )
       )}
     </li>
   );

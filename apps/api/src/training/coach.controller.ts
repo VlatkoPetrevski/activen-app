@@ -12,6 +12,8 @@ import {
   coachViewer,
   goalView,
   type GoalDto,
+  hrZonesView,
+  type HrZonesDto,
   sortByAttention,
   teamInsights,
   type TeamInsightsDto,
@@ -20,6 +22,7 @@ import {
   type AthleteAnalyticsDto,
   type CoachAthleteDto,
 } from "@activen/contracts";
+import { localDateOf } from "@activen/domain";
 import { NotFoundError, type ConsentScope, type Repositories } from "@activen/db";
 import {
   Controller,
@@ -200,6 +203,20 @@ export class CoachController {
     const row = await this.repos.goals.get(athleteId);
     if (!row) res.status(204);
     return row ? goalView(row) : undefined;
+  }
+
+  @Get("athletes/:athleteId/hr-zones")
+  @ApiOperation({
+    summary: "The athlete's heart-rate zones in use today, to show a planned step's pulse",
+  })
+  async athleteHrZones(
+    @CurrentAuth() a: AuthContext,
+    @Param("athleteId", ParseUUIDPipe) athleteId: string,
+  ): Promise<HrZonesDto> {
+    await this.access(a.userId, athleteId);
+    const settings = await this.repos.settings.get(athleteId);
+    const today = localDateOf(new Date().toISOString(), settings.timeZone);
+    return hrZonesView(await this.repos.hrZones.list(athleteId), today, settings);
   }
 
   @Put("athletes/:athleteId/goal")

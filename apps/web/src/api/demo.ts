@@ -1327,6 +1327,10 @@ export class DemoApi implements Api {
     const g = this.goalOf(this.athlete(athleteId));
     return this.delay(g ? goalView(g) : null);
   };
+  athleteHrZones = async (athleteId: string): Promise<HrZonesDto> => {
+    const a = this.athlete(athleteId);
+    return this.delay(hrZonesView(this.zoneProfilesOf(a), this.today(), a.settings));
+  };
   saveAthleteGoal = async (athleteId: string, input: GoalInput) =>
     this.delay(this.setGoal(this.athlete(athleteId), input, { id: COACH.id, name: COACH.name }));
   athleteBriefing = async (athleteId: string) => {

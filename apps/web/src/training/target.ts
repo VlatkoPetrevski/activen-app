@@ -1,4 +1,10 @@
-import type { ActivityDetailDto, CalendarDto, GoalDto, PlanEntryDto } from "@activen/contracts";
+import type {
+  ActivityDetailDto,
+  CalendarDto,
+  GoalDto,
+  HrZonesDto,
+  PlanEntryDto,
+} from "@activen/contracts";
 import type { LocalDate } from "@activen/domain";
 import type { Api, GoalInput, PlanInput, PlanPatch } from "../api/api.js";
 
@@ -14,6 +20,8 @@ export interface PlanTarget {
   /** The athlete's goal (paces for named efforts); both the athlete and the coach write it. */
   goal(): Promise<GoalDto | null>;
   saveGoal(input: GoalInput): Promise<GoalDto>;
+  /** The athlete's heart-rate zones in use (from their app or watch, else entered or default). */
+  hrZones(): Promise<HrZonesDto>;
   /** The coach writes advice (notes) for each session. */
   canEditNotes: boolean;
 }
@@ -28,6 +36,7 @@ export function selfTarget(api: Api): PlanTarget {
     activity: (id) => api.activity(id),
     goal: () => api.goal(),
     saveGoal: (input) => api.saveGoal(input),
+    hrZones: () => api.hrZones(),
     canEditNotes: false,
   };
 }
@@ -42,6 +51,7 @@ export function athleteTarget(api: Api, athleteId: string): PlanTarget {
     activity: (id) => api.athleteActivity(athleteId, id),
     goal: () => api.athleteGoal(athleteId),
     saveGoal: (input) => api.saveAthleteGoal(athleteId, input),
+    hrZones: () => api.athleteHrZones(athleteId),
     canEditNotes: true,
   };
 }

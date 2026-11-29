@@ -256,6 +256,8 @@ export class HttpApi implements Api {
   saveAthleteGoal = (athleteId: string, input: GoalInput) =>
     this.request<GoalDto>("PUT", `/v1/coach/athletes/${athleteId}/goal`, input);
   hrZones = () => this.request<HrZonesDto>("GET", "/v1/me/hr-zones");
+  athleteHrZones = (athleteId: string) =>
+    this.request<HrZonesDto>("GET", `/v1/coach/athletes/${athleteId}/hr-zones`);
   saveHrZones = (lowerBounds: number[]) =>
     this.request<HrZonesDto>("PUT", "/v1/me/hr-zones", { lowerBounds });
   createActivity = (input: ManualActivityInput) =>

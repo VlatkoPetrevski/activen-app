@@ -137,6 +137,8 @@ export interface Api {
   removeGoal(): Promise<void>;
   /** Coach: an athlete's goal (active link). */
   athleteGoal(athleteId: string): Promise<GoalDto | null>;
+  /** The athlete's heart-rate zones in use (active link), for a planned step's pulse. */
+  athleteHrZones(athleteId: string): Promise<HrZonesDto>;
   saveAthleteGoal(athleteId: string, input: GoalInput): Promise<GoalDto>;
   /** Heart-rate zones in use today and where they come from (Profile › HR zones). */
   hrZones(): Promise<HrZonesDto>;

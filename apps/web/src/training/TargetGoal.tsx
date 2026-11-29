@@ -15,7 +15,16 @@ export function useTargetGoal(target: PlanTarget) {
 /** Named paces in the plan below get the numbers of the target athlete's goal. */
 export function TargetPaces({ target, children }: { target: PlanTarget; children: ReactNode }) {
   const goal = useTargetGoal(target);
-  return <PacesProvider paces={goal.data?.paces}>{children}</PacesProvider>;
+  const zones = useQuery({
+    queryKey: [...target.key, "hr-zones"],
+    queryFn: () => target.hrZones(),
+    staleTime: 5 * 60_000,
+  });
+  return (
+    <PacesProvider paces={goal.data?.paces} zones={zones.data?.zones}>
+      {children}
+    </PacesProvider>
+  );
 }
 
 /** The goal card for the target athlete (the athlete themselves or their coach edits it). */
