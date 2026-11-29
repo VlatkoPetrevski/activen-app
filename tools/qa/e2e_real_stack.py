@@ -3,6 +3,7 @@ import asyncio, json, re, time
 from playwright.async_api import async_playwright, expect
 BASE="http://localhost:5173"
 problems=[]
+seen=[]  # expected noise, listed so it can be checked: 401 before sign-in, blocked outside hosts
 def link_for(email):
     for _ in range(40):
         for line in reversed(open(os.environ.get("API_LOG", "api.log")).read().splitlines()):
@@ -19,6 +20,8 @@ async def sign_in(b, email, name=None, coach=False):
     pg.on("pageerror", lambda e: problems.append((email,"pageerror",str(e))))
     pg.on("console", lambda m: m.type=="error" and problems.append((email,"console",m.text)))
     pg.on("response", lambda r: r.status>=500 and problems.append((email,"http",r.status,r.url)))
+    pg.on("response", lambda r: r.status in (401, 403) and seen.append((email, r.status, r.request.method, r.url)))
+    pg.on("requestfailed", lambda r: seen.append((email, "failed", r.url[:90], r.failure)))
     await pg.goto(BASE+"/sign-in")
     await pg.get_by_label("Е-пошта").fill(email)
     open(os.environ.get("API_LOG", "api.log"),"a").close()
@@ -45,14 +48,19 @@ async def main():
         await dlg.get_by_role("button", name="Покани спортист").click()
         await expect(dlg.get_by_text("Поканата е пратена.")).to_be_visible(); step("coach invites")
         # Athlete accepts (default scopes: activities + comments).
-        await a.goto(BASE+"/my-coach"); await a.wait_for_timeout(1200)
-        await a.get_by_role("button", name="Прифати").click(); await a.wait_for_timeout(1200)
+        await a.goto(BASE+"/my-coach")
+        await a.get_by_role("button", name="Прифати").click(timeout=60000)
         await expect(a.get_by_text(re.compile("^Споделуваш:"))).to_be_visible(); step("athlete accepts")
         # Coach analytics with real data.
-        await c.goto(BASE+"/coach/analytics"); await c.wait_for_timeout(1500)
+        await c.goto(BASE+"/coach/analytics")
+        await expect(c.get_by_role("tab", name="Тим")).to_have_attribute("aria-selected", "true")
+        await expect(c.get_by_text("Препораки").first).to_be_visible()
+        await c.get_by_role("tab", name="По спортист").click()
         await expect(c.get_by_text("Активни спортисти")).to_be_visible()
-        await c.locator(".roster .segment-head").first.click()
-        await c.locator(".segment .btn-primary").first.click(); await c.wait_for_timeout(1500)
+        await c.get_by_role("button", name=re.compile("^athlete.e2e")).click()
+        await c.get_by_role("link", name="Анализа: athlete.e2e").click()
+        await expect(c.get_by_role("tablist", name="Анализи")).to_have_count(0)
+        await expect(c.locator(".an-activity").first).to_be_visible()
         await expect(c.get_by_text("Исполнет план (28 д.)")).to_be_visible()
         n = await c.locator(".an-activity").count(); assert n>0, "no activities"; step(f"coach analytics ({n} activities)")
         await c.locator(".an-activity").first.click(); await c.wait_for_timeout(1500)
@@ -64,18 +72,21 @@ async def main():
         await c.get_by_role("button", name="Додај тренинг").click()
         dlg=c.get_by_role("dialog", name="Додај тренинг")
         await dlg.get_by_label("Опис").fill("Загревање 2 km, 5 × 1000 m на 4:00/km, одмор 2 мин, смирување 2 km")
-        await expect(dlg.get_by_role("region", name="Предлог")).to_be_visible(timeout=5000)
-        await dlg.get_by_role("button", name="Прифати чекори").click()
+        summary = dlg.get_by_role("region", name="Резиме на тренингот")
+        await expect(summary).to_be_visible(timeout=5000)
+        await expect(summary.get_by_role("textbox", name="Интервал: Вредност (km)")).to_have_value("1")
+        await expect(summary.get_by_text("≈ 10,3 km · 52 min")).to_be_visible()
         await dlg.get_by_role("button", name="Зачувај").click(); await c.wait_for_timeout(1500)
         await expect(c.get_by_text(re.compile("5 × 1 km @ 4:00 /km"))).to_be_visible(); step("coach saves structured workout")
         # Athlete sees it on the plan.
         await a.goto(BASE+"/plan"); await a.wait_for_timeout(1500)
         await expect(a.get_by_text(re.compile("5 × 1 km @ 4:00 /km")).first).to_be_visible(); step("athlete sees steps")
         # Athlete shares an activity: the canvas really draws, and downloads a PNG.
-        await a.goto(BASE+"/activities"); await a.wait_for_timeout(1500)
-        await a.locator(".activity-head").first.click(); await a.wait_for_timeout(500)
-        await a.get_by_role("link", name="Детали").first.click(); await a.wait_for_timeout(1500)
-        await a.get_by_role("link", name="Сподели").click(); await a.wait_for_timeout(2000)
+        await a.goto(BASE+"/activities")
+        await a.locator(".activity-line").first.click()
+        await expect(a.get_by_role("tablist", name="Делови од активноста")).to_be_visible()
+        await a.get_by_role("link", name="Сподели").click()
+        await a.locator(".share-frame canvas").wait_for(); await a.wait_for_timeout(1500)
         size = await a.evaluate("document.querySelector('.share-frame canvas').toDataURL('image/png').length")
         assert size > 50_000, f"canvas too small: {size}"
         async with a.expect_download() as d:
@@ -88,5 +99,6 @@ async def main():
         await a.reload(); await a.wait_for_timeout(2000)
         await expect(a.get_by_text("Автоматски предлог: исклучен")).to_be_visible(); step("setting persisted")
         print("PROBLEMS", problems)
+        print("SEEN", *seen, sep="\n  ")
         await b.close()
 asyncio.run(main())
