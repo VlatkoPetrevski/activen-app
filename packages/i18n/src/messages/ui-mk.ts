@@ -2,6 +2,17 @@ import type { uiEn } from "./ui-en.js";
 
 /** Web/mobile UI strings (Macedonian, informal "ти"). */
 export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
+  "today.weekActivities": "{count, plural, one {# активност} other {# активности}}",
+  "today.weekActivitiesList": "Активности оваа недела",
+  "today.filter": "Филтрирај",
+  "today.noActivities": "Оваа недела уште нема активности.",
+  "today.openInActivities": "Отвори во Активности",
+  "activities.range.custom": "Избери датуми…",
+  "activities.range.title": "Период",
+  "activities.range.from": "Од",
+  "activities.range.to": "До",
+  "common.back": "Назад",
+  "activities.keyword": "Клучен збор",
   "nav.today": "Денес",
   "nav.plan": "План",
   "nav.activities": "Активности",
@@ -19,7 +30,6 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "common.delete": "Избриши",
   "common.edit": "Измени",
   "common.add": "Додај",
-  "common.back": "Назад",
   "common.close": "Затвори",
   "common.loading": "Се вчитува…",
   "common.error": "Нешто тргна наопаку. Обиди се повторно.",

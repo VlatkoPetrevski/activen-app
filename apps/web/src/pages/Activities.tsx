@@ -1,9 +1,9 @@
 import type { ActivityDto } from "@activen/contracts";
-import { addDays, type ActivityGroup } from "@activen/domain";
+import { addDays, type ActivityGroup, type LocalDate } from "@activen/domain";
 import type { MessageKey } from "@activen/i18n";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useApi } from "../api/ApiContext.js";
 import { useMe } from "../auth/AuthContext.js";
 import { useI18n, type T } from "../i18n/I18nContext.js";
@@ -13,6 +13,7 @@ import {
   applyActivityFilter,
   DEFAULT_FILTER,
   DISTANCE_EDGES,
+  filterDays,
   PERIODS,
   totals,
   type ActivityListFilter,
@@ -108,7 +109,7 @@ export const PAGE_SIZE = 10;
  * One compact line per activity: on a computer the numbers sit in aligned columns, on a phone
  * they follow the name in one muted line. The whole line opens the activity.
  */
-function ActivityLine({
+export function ActivityLine({
   activity: a,
   dayLabel,
   shortDay,
@@ -152,24 +153,56 @@ function ActivityLine({
   );
 }
 
+/** What Today's "This week" passes: the week, and whether to open the filters at once. */
+export interface ActivitiesArrival {
+  range?: { from: LocalDate; to: LocalDate };
+  openFilters?: boolean;
+}
+
+const FILTER_KEY = "activen.activityFilter";
+
+function savedFilter(): ActivityListFilter {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(FILTER_KEY) ?? "null") as unknown;
+    return saved && typeof saved === "object"
+      ? { ...DEFAULT_FILTER, ...(saved as Partial<ActivityListFilter>) }
+      : DEFAULT_FILTER;
+  } catch {
+    return DEFAULT_FILTER;
+  }
+}
+
 export function ActivitiesPage() {
   const api = useApi();
   const me = useMe();
   const { t, f } = useI18n();
   const today = todayIn(me.settings.timeZone);
-  const [filter, setFilter] = useState<ActivityListFilter>(DEFAULT_FILTER);
-  const [draft, setDraft] = useState<ActivityListFilter>(DEFAULT_FILTER);
-  const [sheet, setSheet] = useState(false);
+  const location = useLocation();
+  // Arriving from "This week" on Today: that week, maybe with the filters open. Otherwise the
+  // filters of the last visit in this tab, so "back" from an activity keeps the list as it was.
+  const arrival = location.state as ActivitiesArrival | null;
+  const [filter, setFilter] = useState<ActivityListFilter>(() =>
+    arrival?.range ? { ...DEFAULT_FILTER, range: arrival.range } : savedFilter(),
+  );
+  const [draft, setDraft] = useState<ActivityListFilter>(filter);
+  const [sheet, setSheet] = useState(Boolean(arrival?.openFilters));
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(FILTER_KEY, JSON.stringify(filter));
+    } catch {
+      // Storage unavailable: the list simply starts from the defaults next time.
+    }
+  }, [filter]);
   const [page, setPage] = useState(1);
   const [entering, setEntering] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const importId = useId();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const from = addDays(today, -filter.period + 1);
+  const { from, to } = filterDays(filter, today, addDays);
   const query = useQuery({
-    queryKey: ["me", "activities", from, today],
-    queryFn: () => api.activities(from, today),
+    queryKey: ["me", "activities", from, to],
+    queryFn: () => api.activities(from, to),
     placeholderData: (prev) => prev,
   });
   const set = (patch: Partial<ActivityListFilter>) => setFilter((x) => ({ ...x, ...patch }));
@@ -299,14 +332,23 @@ export function ActivitiesPage() {
           <select
             id="act-period"
             className="input"
-            value={filter.period}
-            onChange={(e) => set({ period: Number(e.target.value) })}
+            value={filter.range ? "range" : filter.period}
+            onChange={(e) =>
+              e.target.value === "range"
+                ? (setDraft(filter), setSheet(true))
+                : set({ period: Number(e.target.value), range: null })
+            }
           >
             {PERIODS.map((p) => (
               <option key={p} value={p}>
                 {t(`activities.period.${p}`)}
               </option>
             ))}
+            <option value="range">
+              {filter.range
+                ? `${f.date(filter.range.from, "dayMonth")} – ${f.date(filter.range.to, "dayMonth")}`
+                : t("activities.range.custom")}
+            </option>
           </select>
           <label className="sr-only" htmlFor="act-sort">
             {t("activities.sortLabel")}
@@ -386,6 +428,66 @@ export function ActivitiesPage() {
 
       <Dialog open={sheet} title={t("activities.filters")} onClose={() => setSheet(false)}>
         <div className="stack-l">
+          <fieldset className="field range-fields">
+            <legend className="label">{t("activities.range.title")}</legend>
+            <label className="field">
+              <span className="small muted">{t("activities.range.from")}</span>
+              <input
+                className="input"
+                type="date"
+                max={today}
+                value={draft.range?.from ?? from}
+                onChange={(e) =>
+                  e.target.value &&
+                  setDraft((d) => ({
+                    ...d,
+                    range: { from: e.target.value, to: d.range?.to ?? to },
+                  }))
+                }
+              />
+            </label>
+            <label className="field">
+              <span className="small muted">{t("activities.range.to")}</span>
+              <input
+                className="input"
+                type="date"
+                max={today}
+                value={draft.range?.to ?? to}
+                onChange={(e) =>
+                  e.target.value &&
+                  setDraft((d) => ({
+                    ...d,
+                    range: { from: d.range?.from ?? from, to: e.target.value },
+                  }))
+                }
+              />
+            </label>
+          </fieldset>
+          <div className="field">
+            <span className="label">{t("plan.field.activityType")}</span>
+            <Chips
+              label={t("plan.field.activityType")}
+              values={GROUPS}
+              value={draft.group}
+              text={(g) =>
+                g === "all" ? t("activities.filter.all") : t(`activityGroup.${g}` as MessageKey)
+              }
+              onChange={(group) => setDraft((d) => ({ ...d, group, run: "all" }))}
+            />
+          </div>
+          <label className="field">
+            <span className="label">{t("activities.keyword")}</span>
+            <input
+              className="input"
+              type="search"
+              placeholder={t("activities.search")}
+              value={draft.query}
+              onChange={(e) => {
+                const query = e.target.value;
+                setDraft((d) => ({ ...d, query }));
+              }}
+            />
+          </label>
           <div className="field">
             <span className="label">{t("activities.distance")}</span>
             <Chips
@@ -421,7 +523,16 @@ export function ActivitiesPage() {
               type="button"
               className="btn btn-ghost"
               onClick={() =>
-                setDraft((d) => ({ ...d, distance: "any", duration: "any", checkIn: "any" }))
+                setDraft((d) => ({
+                  ...d,
+                  distance: "any",
+                  duration: "any",
+                  checkIn: "any",
+                  range: null,
+                  group: "all",
+                  run: "all",
+                  query: "",
+                }))
               }
             >
               {t("activities.reset")}

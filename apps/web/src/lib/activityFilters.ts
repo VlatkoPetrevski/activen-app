@@ -4,6 +4,7 @@ import {
   isActivityType,
   type ActivityGroup,
   type ActivityType,
+  type LocalDate,
   type UnitSystem,
 } from "@activen/domain";
 
@@ -24,6 +25,8 @@ export interface ActivityListFilter {
   checkIn: CheckInState;
   sort: SortKey;
   query: string;
+  /** A chosen period (from–to, inclusive); replaces `period` when set. */
+  range: { from: LocalDate; to: LocalDate } | null;
 }
 
 export const DEFAULT_FILTER: ActivityListFilter = {
@@ -35,6 +38,7 @@ export const DEFAULT_FILTER: ActivityListFilter = {
   checkIn: "any",
   sort: "newest",
   query: "",
+  range: null,
 };
 
 export const PERIODS = [7, 28, 91, 182, 365] as const;
@@ -96,7 +100,8 @@ export function activeFilterCount(f: ActivityListFilter): number {
     (f.distance !== "any" ? 1 : 0) +
     (f.duration !== "any" ? 1 : 0) +
     (f.checkIn !== "any" ? 1 : 0) +
-    (f.query.trim() ? 1 : 0)
+    (f.query.trim() ? 1 : 0) +
+    (f.range ? 1 : 0)
   );
 }
 
@@ -108,6 +113,7 @@ export function applyActivityFilter(
 ): ActivityDto[] {
   const q = f.query.trim().toLowerCase();
   const out = list.filter((a) => {
+    if (f.range && (a.calendarDate < f.range.from || a.calendarDate > f.range.to)) return false;
     if (f.group !== "all" && groupOf(a) !== f.group) return false;
     if (
       f.group === "running" &&
@@ -157,4 +163,13 @@ export function totals(list: readonly ActivityDto[]) {
     distanceInMeters: list.reduce((s, a) => s + (a.distanceInMeters ?? 0), 0),
     durationInSeconds: list.reduce((s, a) => s + (a.durationInSeconds ?? 0), 0),
   };
+}
+
+/** The days the list asks the server for: the chosen range, or `period` days up to today. */
+export function filterDays(
+  f: ActivityListFilter,
+  today: LocalDate,
+  addDays: (d: LocalDate, n: number) => LocalDate,
+) {
+  return f.range ?? { from: addDays(today, -f.period + 1), to: today };
 }

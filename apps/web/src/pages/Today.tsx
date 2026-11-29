@@ -11,6 +11,7 @@ import { todayIn, weekOf } from "../lib/dates.js";
 import { buildDays, groupOf, type DayEntry } from "../lib/plan.js";
 import { plannedSummary, activitySummary } from "../training/labels.js";
 import { Structure } from "../training/Structure.js";
+import { WeekActivities } from "../training/WeekActivities.js";
 import { WeekStrip } from "../training/WeekStrip.js";
 import { Avatar } from "../ui/Avatar.js";
 import { Icon, SportIcon } from "../ui/Icon.js";
@@ -196,6 +197,7 @@ export function TodayPage() {
                     </span>
                   </div>
                   <WeekStrip days={days} today={today} />
+                  <WeekActivities activities={cal.activities} week={week} today={today} />
                 </section>
               </div>
             </div>

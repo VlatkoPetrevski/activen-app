@@ -29,7 +29,9 @@ export function Segment({
   const id = useId();
   return (
     <section className={`segment${open ? " open" : ""}`}>
-      <div className="segment-headrow">
+      <div className={`segment-headrow${help ? " with-help" : ""}`}>
+        {/* The same row in every section: the "i" at the left edge, the arrow at the right. */}
+        {help && <InfoButton topic={help.topic} title={help.title} />}
         <button
           type="button"
           className="segment-head"
@@ -39,11 +41,11 @@ export function Segment({
         >
           {srTitle && <span className="sr-only">{srTitle} </span>}
           <span className="segment-summary">{summary}</span>
-          <span className="segment-chevron" aria-hidden>
-            <Icon name="chevronDown" size={20} />
-          </span>
         </button>
-        {help && <InfoButton topic={help.topic} title={help.title} />}
+        {/* Part of the row's click area; the button before it is what keyboards and readers use. */}
+        <span className="segment-chevron" aria-hidden onClick={() => setOpen((o) => !o)}>
+          <Icon name="chevronDown" size={20} />
+        </span>
       </div>
       <div className="segment-body" id={id} role="region" aria-label={label} inert={!open}>
         <div className="segment-inner">

@@ -3,7 +3,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { FeedbackInput } from "../api/api.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { Icon } from "../ui/Icon.js";
-import { HelpHeading } from "../ui/HelpHeading.js";
+import { InfoButton } from "../ui/InfoButton.js";
 
 const FEEL_EMOJI = ["😫", "😕", "🙂", "😊", "🤩"] as const;
 
@@ -64,35 +64,38 @@ export function CheckInForm({
 
   return (
     <form className={`segment checkin${open ? " open" : ""}`} onSubmit={submit}>
-      <button
-        type="button"
-        className="segment-head"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span className="segment-summary">
-          <span className="row-between">
-            <HelpHeading topic="checkin" title={title} />
-            {state === "saved" ? (
-              <span className="chip good">{t("checkin.done")}</span>
-            ) : (
-              initial?.source === "device" && (
-                <span className="chip teal">
-                  <Icon name="watch" size={14} /> {t("checkin.fromWatch")}
-                </span>
-              )
+      <div className="segment-headrow with-help">
+        <InfoButton topic="checkin" title={title} />
+        <button
+          type="button"
+          className="segment-head"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span className="segment-summary">
+            <span className="row-between">
+              <strong className="checkin-title">{title}</strong>
+              {state === "saved" ? (
+                <span className="chip good">{t("checkin.done")}</span>
+              ) : (
+                initial?.source === "device" && (
+                  <span className="chip teal">
+                    <Icon name="watch" size={14} /> {t("checkin.fromWatch")}
+                  </span>
+                )
+              )}
+            </span>
+            {subtitle && <span className="small muted">{subtitle}</span>}
+            {initial?.source === "device" && state !== "saved" && (
+              <span className="small muted">{t("checkin.fromWatchHint")}</span>
             )}
           </span>
-          {subtitle && <span className="small muted">{subtitle}</span>}
-          {initial?.source === "device" && state !== "saved" && (
-            <span className="small muted">{t("checkin.fromWatchHint")}</span>
-          )}
-        </span>
-        <span className="segment-chevron" aria-hidden>
+        </button>
+        <span className="segment-chevron" aria-hidden onClick={() => setOpen((o) => !o)}>
           <Icon name="chevronDown" size={20} />
         </span>
-      </button>
+      </div>
 
       <div className="checkin-quick">
         <div className="checkin-label">

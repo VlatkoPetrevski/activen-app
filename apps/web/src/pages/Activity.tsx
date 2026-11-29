@@ -1,6 +1,6 @@
 import { isEnteredActivity, type ActivityDto } from "@activen/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { DetailSegments } from "../training/ActivityStats.js";
 import { useApi } from "../api/ApiContext.js";
 import { useMe } from "../auth/AuthContext.js";
@@ -62,6 +62,8 @@ function Metrics({ a }: { a: ActivityDto }) {
 
 export function ActivityPage() {
   const { id = "" } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const api = useApi();
   const me = useMe();
   const { t, f } = useI18n();
@@ -74,13 +76,25 @@ export function ActivityPage() {
 
   return (
     <div className="stack-l activity-page">
-      <Link
-        to="/activities"
-        className="btn btn-ghost btn-small"
-        style={{ alignSelf: "flex-start" }}
-      >
-        <Icon name="chevronLeft" size={16} /> {t("nav.activities")}
-      </Link>
+      {/* Back to where the person came from (Today, a filtered list); a direct link goes to the list. */}
+      {location.key !== "default" ? (
+        <button
+          type="button"
+          className="btn btn-ghost btn-small"
+          style={{ alignSelf: "flex-start" }}
+          onClick={() => void navigate(-1)}
+        >
+          <Icon name="chevronLeft" size={16} /> {t("common.back")}
+        </button>
+      ) : (
+        <Link
+          to="/activities"
+          className="btn btn-ghost btn-small"
+          style={{ alignSelf: "flex-start" }}
+        >
+          <Icon name="chevronLeft" size={16} /> {t("nav.activities")}
+        </Link>
+      )}
       <QueryView query={query}>
         {(detail) => {
           const { activity: a, route, planEntry, comments, insights } = detail;

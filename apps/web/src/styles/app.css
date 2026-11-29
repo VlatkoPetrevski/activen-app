@@ -1389,7 +1389,7 @@ body {
   gap: 8px;
   width: 100%;
   min-height: 62px;
-  padding: 10px 12px 10px 14px;
+  padding: 10px 6px 10px 14px;
   border: 0;
   background: transparent;
   text-align: left;
@@ -1406,6 +1406,11 @@ body {
   color: var(--muted);
   transition: transform 0.2s;
   flex: none;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  padding: 0 12px 0 4px;
+  cursor: pointer;
 }
 .segment.open .segment-chevron {
   transform: rotate(180deg);
@@ -1529,7 +1534,7 @@ body {
 }
 
 /* Check-in: quick rows always visible, the rest expands */
-.checkin .segment-head h2 {
+.checkin .checkin-title {
   font-size: 17px;
 }
 .checkin-quick {
@@ -3976,7 +3981,10 @@ div.import-report {
   min-width: 0;
 }
 .segment-headrow > .info-btn {
-  margin-right: 8px;
+  margin-left: 8px;
+}
+.segment-headrow.with-help > .segment-head {
+  padding-left: 6px;
 }
 .chart-title-row {
   display: flex;
@@ -4125,4 +4133,33 @@ div.import-report {
 }
 .sport-rest[hidden] {
   display: none;
+}
+/* This week on Today: the week's activities open in place under the circles. */
+.week-activities {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--border-soft);
+  padding-top: 8px;
+}
+.week-activities-toggle svg {
+  transition: transform 0.15s;
+}
+.week-activities-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.week-activities [hidden] {
+  display: none;
+}
+.range-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+.range-fields > legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  margin-bottom: 4px;
 }
