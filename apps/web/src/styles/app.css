@@ -3975,35 +3975,32 @@ div.import-report {
 }
 
 /* --- Info button: a discreet "i" that explains a section (ui/InfoButton.tsx) --- */
-/* Every expandable section: the "i" in a narrow column on the left (one column for all
-   sections), the content, and the arrow in the top-right corner. */
+/* Every expandable section: the content with the "i" right under its first element (the
+   cloud, the 95, the title) — so all the i's line up at the content's left edge — and the
+   arrow in the top-right corner. */
 .segment-headrow {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 36px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) 36px;
 }
-.segment-headrow:not(.with-help) {
-  grid-template-columns: 0 minmax(0, 1fr) 36px;
+.segment-headrow > .segment-head {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding-right: 0;
+}
+.segment-headrow.with-help > .segment-head {
+  padding-bottom: 2px;
+  min-height: 0;
 }
 .segment-headrow > .info-btn {
   grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-  justify-self: center;
-  margin-left: 6px;
-}
-.segment-headrow > .segment-head {
-  grid-column: 2;
-  grid-row: 1;
-  min-width: 0;
-  padding-left: 4px;
-  padding-right: 0;
-}
-.segment-headrow:not(.with-help) > .segment-head {
-  padding-left: 14px;
+  grid-row: 2;
+  justify-self: start;
+  /* The content's left padding (14px), less the button's own inner space. */
+  margin: 0 0 6px 8px;
 }
 .segment-headrow > .segment-chevron {
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1;
   align-self: start;
   justify-self: center;
@@ -4214,13 +4211,12 @@ div.import-report {
 /* Morning briefing: collapsed to its verdict; the same layout as every section. */
 .briefing-head {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  grid-template-columns: minmax(0, 1fr) 28px;
   column-gap: 6px;
-  margin-left: -8px;
   margin-right: -6px;
 }
 .briefing-head > .briefing-chevron {
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1;
   align-self: start;
   border: 0;
@@ -4228,18 +4224,18 @@ div.import-report {
   padding: 0;
   color: var(--muted);
 }
-.briefing-head > .info-btn {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-  justify-self: center;
-}
 .briefing-head > .briefing-summary {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
   min-width: 0;
   cursor: pointer;
   gap: 6px;
+}
+.briefing-head > .info-btn {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  margin: 2px 0 0 -6px;
 }
 .briefing-chevron[aria-expanded="true"] svg {
   transform: rotate(180deg);
