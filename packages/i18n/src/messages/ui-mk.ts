@@ -248,6 +248,11 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "checkin.submit": "Зачувај оценка",
   "checkin.saved": "Благодарам! Оценката е зачувана.",
   "progress.weeklyDistance": "Неделно растојание",
+  "progress.bars.week": "Недела од {date}: {value}",
+  "progress.bars.average": "просек {value}",
+  "progress.bars.avgShort": "Ø {value}",
+  "progress.bars.hint":
+    "Допри или помини преку столбче за детали. Испрекинатата линија е просекот.",
   "progress.weeklyLoad": "Неделно оптоварување",
   "progress.last4": "Последни 4 недели · трчање",
   "progress.kpi.count": "Трчања",
