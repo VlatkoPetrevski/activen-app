@@ -13,7 +13,7 @@ import { useMe } from "../auth/AuthContext.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { useConfirm } from "../ui/Confirm.js";
 import { Dialog } from "../ui/Dialog.js";
-import { PLAN_SPORTS, sportLabel } from "./labels.js";
+import { rememberSport, SportPicker } from "./SportPicker.js";
 import { usePaces } from "./PacesContext.js";
 import { WorkoutSummary } from "./WorkoutSummary.js";
 import { InfoButton } from "../ui/InfoButton.js";
@@ -182,6 +182,7 @@ export function PlanEditor({
       ...(canEditNotes ? { notes: draft.notes.trim() || null } : {}),
       structure: rest ? null : draft.structure,
     };
+    rememberSport(fields.plannedActivityType);
     try {
       if (entry) await onUpdate(entry.id, { ...fields, expectedVersion: entry.version });
       else await onCreate(fields);
@@ -249,27 +250,11 @@ export function PlanEditor({
                 <span className="label" id="plan-sport-label">
                   {t("plan.field.activityType")}
                 </span>
-                <div className="chips sport-chips" role="group" aria-labelledby="plan-sport-label">
-                  {PLAN_SPORTS.map((sp) => (
-                    <button
-                      key={sp}
-                      type="button"
-                      className="chip chip-button"
-                      aria-pressed={draft.plannedActivityType === sp}
-                      onClick={() => set("plannedActivityType", sp)}
-                    >
-                      {sportLabel(t, sp)}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="chip chip-button"
-                    aria-pressed={draft.plannedActivityType === ""}
-                    onClick={() => set("plannedActivityType", "")}
-                  >
-                    {t("plan.field.anySport")}
-                  </button>
-                </div>
+                <SportPicker
+                  labelId="plan-sport-label"
+                  value={draft.plannedActivityType}
+                  onChange={(sp) => set("plannedActivityType", sp)}
+                />
               </div>
               <div className="field full">
                 <label htmlFor="plan-desc">{t("plan.field.description")}</label>

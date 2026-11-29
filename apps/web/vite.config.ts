@@ -14,6 +14,44 @@ import { VitePWA } from "vite-plugin-pwa";
  */
 const ADMIN_MODES = new Set(["admin", "admin-demo"]);
 
+/**
+ * Colour schemes (Profile › Appearance). The CSS is written once, with dark rules in
+ * `@media (prefers-color-scheme: dark)`. This build step makes each such block apply when the
+ * person follows the device (no `data-theme` on <html>) and copies it for an explicit
+ * `data-theme="dark"`. "light" and "contrast" simply never match the dark rules.
+ */
+interface CssRule {
+  selectors: string[];
+}
+interface CssMedia {
+  params: string;
+  clone(): CssMedia;
+  walkRules(fn: (rule: CssRule) => void): void;
+  after(nodes: unknown): void;
+  nodes: unknown[];
+}
+const themed = (selector: string, scope: string) =>
+  selector.startsWith(":root") ? scope + selector.slice(5) : `${scope} ${selector}`;
+const themeScopes = {
+  postcssPlugin: "activen-theme-scopes",
+  Once(root: { walkAtRules(name: string, fn: (at: CssMedia) => void): void }) {
+    const blocks: CssMedia[] = [];
+    root.walkAtRules("media", (at) => {
+      if (/prefers-color-scheme:\s*dark/.test(at.params)) blocks.push(at);
+    });
+    for (const at of blocks) {
+      const explicit = at.clone();
+      at.walkRules((r) => {
+        r.selectors = r.selectors.map((s) => themed(s, ":root:not([data-theme])"));
+      });
+      explicit.walkRules((r) => {
+        r.selectors = r.selectors.map((s) => themed(s, ':root[data-theme="dark"]'));
+      });
+      at.after(explicit.nodes);
+    }
+  },
+};
+
 export default defineConfig(({ mode }) => ({
   base: mode === "demo" || mode === "admin-demo" ? "./" : "/",
   plugins: [
@@ -47,6 +85,8 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
+  // A PostCSS plugin object; Vite's types expect the postcss package's own plugin type.
+  css: { postcss: { plugins: [themeScopes as never] } },
   server: {
     port: 5173,
     proxy: {

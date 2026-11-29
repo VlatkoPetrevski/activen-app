@@ -48,6 +48,32 @@ describe("structured workouts (demo)", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the sport in one row, the chosen and recent ones first, the rest on demand", async () => {
+    localStorage.removeItem("activen.recentSports");
+    const { user, dialog } = await openEditor();
+    const sports = within(dialog).getByRole("group", { name: "Спорт" });
+    expect(
+      within(sports)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Трчање", "Велосипед", "Тренинг за сила", "Сите спортови"]);
+    const more = within(sports).getByRole("button", { name: "Сите спортови" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    const others = within(dialog).getByRole("group", { name: "Други спортови" });
+    await user.click(within(others).getByRole("button", { name: "Пливање во базен" }));
+    // Chosen: first in the row, pressed, and the others close again.
+    expect(within(sports).getAllByRole("button")[0]).toHaveTextContent("Пливање во базен");
+    expect(within(sports).getByRole("button", { name: "Пливање во базен" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(sports).getByRole("button", { name: "Сите спортови" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
   it("gives a named pace the numbers of the athlete's goal", async () => {
     const { user, dialog, text } = await openEditor();
     // Влатко's goal in the demo: half marathon in 1:45.

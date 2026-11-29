@@ -3379,15 +3379,6 @@ div.import-report {
 }
 /* Sport choice in the plan editor: one scrolling row on a phone. */
 @media (max-width: 720px) {
-  .sport-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-  }
-  .sport-chips > .chip {
-    flex: none;
-  }
 }
 
 /* Plan import: week table (description left, dates right) and review rows. */
@@ -4100,4 +4091,38 @@ div.import-report {
 .plan-week-bar .btn {
   white-space: nowrap;
   padding-inline: 6px;
+}
+/* Sport in the plan editor: one row (chosen + recent), the rest on demand. */
+.sport-picker {
+  display: grid;
+  gap: 8px;
+}
+.sport-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+.sport-row > .chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sport-row > .sport-more {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sport-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.sport-rest {
+  flex-wrap: wrap;
+}
+.sport-rest[hidden] {
+  display: none;
 }
