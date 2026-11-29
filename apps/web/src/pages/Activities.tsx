@@ -23,6 +23,7 @@ import {
   type RunKind,
   type SortKey,
 } from "../lib/activityFilters.js";
+import { canAddToCompare, MAX_COMPARE } from "../lib/compare.js";
 import { relativeDay, todayIn } from "../lib/dates.js";
 import { groupOf } from "../lib/plan.js";
 import { activitySummary, paceOrSpeed } from "../training/labels.js";
@@ -113,10 +114,13 @@ export function ActivityLine({
   activity: a,
   dayLabel,
   shortDay,
+  select,
 }: {
   activity: ActivityDto;
   dayLabel: string;
   shortDay: string;
+  /** Choosing activities to compare: the line is a checkbox instead of a link. */
+  select?: { checked: boolean; disabled: boolean; onToggle(): void } | undefined;
 }) {
   const { t, f } = useI18n();
   const ps = paceOrSpeed(f, a);
@@ -131,24 +135,42 @@ export function ActivityLine({
   ) : (
     <span className="chip warn">{t("activities.noCheckIn")}</span>
   );
+  const content = (
+    <>
+      <SportIcon group={groupOf(a.activityType)} />
+      <span className="activity-line-main">
+        <strong className="activity-name">{a.activityName ?? ""}</strong>
+        <span className="small muted activity-line-meta">
+          {dayLabel} · {activitySummary(f, a)}
+        </span>
+      </span>
+      <span className="activity-col small muted">{shortDay}</span>
+      <span className="activity-col num">
+        {a.distanceInMeters ? f.distance(a.distanceInMeters, 1) : ""}
+      </span>
+      <span className="activity-col num">{f.duration(a.durationInSeconds)}</span>
+      <span className="activity-col num small muted">{ps?.text ?? ""}</span>
+      <span className="activity-line-rating">{rating}</span>
+    </>
+  );
   return (
     <li>
-      <Link className="activity-line" to={`/activities/${a.id}`}>
-        <SportIcon group={groupOf(a.activityType)} />
-        <span className="activity-line-main">
-          <strong className="activity-name">{a.activityName ?? ""}</strong>
-          <span className="small muted activity-line-meta">
-            {dayLabel} · {activitySummary(f, a)}
-          </span>
-        </span>
-        <span className="activity-col small muted">{shortDay}</span>
-        <span className="activity-col num">
-          {a.distanceInMeters ? f.distance(a.distanceInMeters, 1) : ""}
-        </span>
-        <span className="activity-col num">{f.duration(a.durationInSeconds)}</span>
-        <span className="activity-col num small muted">{ps?.text ?? ""}</span>
-        <span className="activity-line-rating">{rating}</span>
-      </Link>
+      {select ? (
+        <label className={`activity-line selectable${select.checked ? " checked" : ""}`}>
+          <input
+            type="checkbox"
+            className="compare-check"
+            checked={select.checked}
+            disabled={select.disabled && !select.checked}
+            onChange={select.onToggle}
+          />
+          {content}
+        </label>
+      ) : (
+        <Link className="activity-line" to={`/activities/${a.id}`}>
+          {content}
+        </Link>
+      )}
     </li>
   );
 }
@@ -195,6 +217,17 @@ export function ActivitiesPage() {
   }, [filter]);
   const [page, setPage] = useState(1);
   const [entering, setEntering] = useState(false);
+  // Compare: pick up to five activities of the same kind, then open them side by side.
+  const [comparing, setComparing] = useState(false);
+  const [picked, setPicked] = useState<ActivityDto[]>([]);
+  const togglePick = (a: ActivityDto) =>
+    setPicked((p) =>
+      p.some((x) => x.id === a.id)
+        ? p.filter((x) => x.id !== a.id)
+        : canAddToCompare(p, a)
+          ? [...p, a]
+          : p,
+    );
   const [importOpen, setImportOpen] = useState(false);
   const importId = useId();
   const queryClient = useQueryClient();
@@ -376,6 +409,17 @@ export function ActivitiesPage() {
             {t("activities.filters")}
             {extra > 0 && <span className="badge">{extra}</span>}
           </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-small"
+            aria-pressed={comparing}
+            onClick={() => {
+              setComparing((c) => !c);
+              setPicked([]);
+            }}
+          >
+            <Icon name="swap" size={16} /> {t("compare.open")}
+          </button>
         </div>
         <input
           className="input"
@@ -401,6 +445,15 @@ export function ActivitiesPage() {
                       activity={a}
                       dayLabel={dayLabel(a)}
                       shortDay={shortDay(a)}
+                      select={
+                        comparing
+                          ? {
+                              checked: picked.some((x) => x.id === a.id),
+                              disabled: !canAddToCompare(picked, a),
+                              onToggle: () => togglePick(a),
+                            }
+                          : undefined
+                      }
                     />
                   ))}
                 </ul>
@@ -410,6 +463,37 @@ export function ActivitiesPage() {
           </section>
         )}
       </QueryView>
+
+      {comparing && (
+        <div className="compare-bar" role="region" aria-label={t("compare.title")}>
+          <span className="small">
+            {picked.length === 0
+              ? t("compare.pickHint", { max: MAX_COMPARE })
+              : t("compare.picked", { count: picked.length, max: MAX_COMPARE })}
+          </span>
+          <span className="grow" />
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => {
+              setComparing(false);
+              setPicked([]);
+            }}
+          >
+            {t("common.cancel")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-small"
+            disabled={picked.length < 2}
+            onClick={() =>
+              void navigate(`/activities/compare?ids=${picked.map((x) => x.id).join(",")}`)
+            }
+          >
+            {t("compare.go", { count: picked.length })}
+          </button>
+        </div>
+      )}
 
       <Dialog open={entering} title={t("manual.title")} onClose={() => setEntering(false)}>
         {entering && (

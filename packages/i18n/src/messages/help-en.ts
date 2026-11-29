@@ -27,6 +27,8 @@ export const helpEn = {
     "All your activities from every connected source, each session once even when several devices recorded it. Filter by sport, period and duration; the list is in pages of 10.",
   "help.activity":
     "The activity's details: summary, laps, time in heart-rate zones, map and the source it came from. When it matched a planned session, the plan and what was done are compared.",
+  "help.compare":
+    "Up to five activities of the same kind side by side: the activities on the left, the parameters across the top. Pace for runs and walks, speed for rides; time is moving time when the watch has it. The best value of each column is highlighted.\n\nOn a phone, turn it sideways to see all the columns.",
   "help.checkin":
     "How hard the session felt (RPE 1–10), how you felt, and a comment for your coach. When your watch records RPE it is taken from the watch and you can still change it here.",
   "help.import":

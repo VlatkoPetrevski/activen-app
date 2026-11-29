@@ -77,7 +77,10 @@ export function BriefingCard({
   );
 
   return (
-    <section className={`card briefing tone-${tone}`} aria-label={t("briefing.title")}>
+    <section
+      className={`card briefing tone-${tone}${!expanded && !enterButton ? " compact" : ""}`}
+      aria-label={t("briefing.title")}
+    >
       <div className="briefing-head">
         <button
           type="button"

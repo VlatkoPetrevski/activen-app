@@ -45,6 +45,13 @@ export const routes: RouteObject[] = [
           { index: true, element: <Home /> },
           { path: "/plan", element: <PlanPage /> },
           { path: "/activities", element: <ActivitiesPage /> },
+          {
+            path: "/activities/compare",
+            lazy: () =>
+              import("../pages/ActivityCompare.js").then((m) => ({
+                Component: m.ActivityComparePage,
+              })),
+          },
           { path: "/activities/:id", element: <ActivityPage /> },
           {
             path: "/activities/:id/share",

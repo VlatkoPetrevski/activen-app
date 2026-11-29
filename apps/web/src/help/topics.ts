@@ -56,6 +56,7 @@ export const HELP = {
   activities: {},
   activity: { terms: ["zones", "bpm", "trainingEffect", "load", "rpe"] },
   checkin: { terms: ["rpe"] },
+  compare: { terms: ["rpe", "bpm", "load"] },
   import: { terms: ["files"] },
   progress: { terms: ["load", "bpm"] },
   myCoach: {},
