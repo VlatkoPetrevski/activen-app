@@ -19,8 +19,8 @@ describe("athlete app (demo)", () => {
     // Sleep as a range, the night as a face (like the check-in); no field for the pulse.
     expect(within(card).queryByLabelText(/Пулс/)).toBeNull();
     const ranges = within(card).getByRole("group", { name: "Колку спиеше?" });
-    await user.click(within(ranges).getByRole("button", { name: "под 5 ч" }));
-    expect(within(ranges).getByRole("button", { name: "под 5 ч" })).toHaveAttribute(
+    await user.click(within(ranges).getByRole("button", { name: "под 5 h" }));
+    expect(within(ranges).getByRole("button", { name: "под 5 h" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -32,15 +32,15 @@ describe("athlete app (demo)", () => {
         /Одмор денес|Замени со лесно|Полесно/,
       ),
     );
-    expect(within(card).getByText(/Спиеше под 5 ч, а сонот беше многу лош/)).toBeInTheDocument();
+    expect(within(card).getByText(/Спиеше под 5 h, а сонот беше многу лош/)).toBeInTheDocument();
     // The form opens again with what was chosen.
     await user.click(within(card).getByRole("button", { name: "Измени сон" }));
-    expect(within(card).getByRole("button", { name: "под 5 ч" })).toHaveAttribute(
+    expect(within(card).getByRole("button", { name: "под 5 h" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     // Nothing chosen: explained, not saved; what was entered can be removed again.
-    await user.click(within(card).getByRole("button", { name: "под 5 ч" }));
+    await user.click(within(card).getByRole("button", { name: "под 5 h" }));
     await user.click(within(card).getByRole("button", { name: /многу лош/ }));
     await user.click(within(card).getByRole("button", { name: "Зачувај" }));
     expect(await within(card).findByRole("alert")).toHaveTextContent(/Избери колку спиеше/);

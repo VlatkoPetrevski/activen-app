@@ -98,7 +98,7 @@ function WeekBar({ row }: { row: CoachAthleteDto }) {
   );
 }
 
-/** "34,5 km / 3 ч 12 мин": everything recorded Monday to today. */
+/** "34,5 km / 3 h 12 min": everything recorded Monday to today. */
 function WeekTotal({ row }: { row: CoachAthleteDto }) {
   const { f } = useI18n();
   const w = row.weekTotals;

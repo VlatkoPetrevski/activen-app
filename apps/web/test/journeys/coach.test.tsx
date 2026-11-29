@@ -38,7 +38,7 @@ describe("coach workplace (demo)", () => {
     const headers = [...document.querySelectorAll(".dash-head > span")].map((h) => h.textContent);
     expect(headers.indexOf("Вкупно оваа недела")).toBe(headers.indexOf("Последна активност") + 1);
     expect(headers.indexOf("Извор")).toBe(headers.indexOf("Вкупно оваа недела") + 1);
-    expect(screen.getAllByText(/^\/ \d+ (ч \d+ )?мин$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^\/ \d+ (h \d+ )?min$/).length).toBeGreaterThan(0);
     // Each athlete is a row that expands to signals, the last message and shortcuts.
     const row = screen.getByRole("button", { name: /^Влатко Петревски/ });
     expect(row).toHaveAttribute("aria-expanded", "false");

@@ -105,7 +105,7 @@ describe("morning email", () => {
     const [email] = to(athlete);
     expect(email?.subject).toMatch(/^Замени со лесно · спремност \d+$/);
     expect(email?.text).toContain("Денес: 8 × 400 m брзо");
-    expect(email?.text).toContain("Спиеше 5–6 ч");
+    expect(email?.text).toContain("Спиеше 5–6 h");
     expect(email?.text).toContain("Измена: Лесно 7 km, зона 2");
     expect(email?.text).toContain("https://app.activen.test/");
     expect(email?.text).toContain("Профил › Известувања");

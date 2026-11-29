@@ -77,7 +77,7 @@ export function workoutSummary(
     .join(" · ");
 }
 
-/** "Z4 · 162–175 уд/мин": the step's zone and its pulse range from the athlete's zones. */
+/** "Z4 · 162–175 bpm": the step's zone and its pulse range from the athlete's zones. */
 export function stepHrText(
   t: T,
   step: WorkoutStep,

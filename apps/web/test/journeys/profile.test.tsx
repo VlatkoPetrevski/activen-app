@@ -108,7 +108,7 @@ describe("profile preferences", () => {
     // The demo watch (Garmin) sent its zones; five rows by physiology, with ranges.
     await waitFor(() => expect(section).toHaveTextContent("Од Garmin"));
     await user.click(section);
-    for (const name of ["Опоравување", "Аеробна основа", "Темпо", "Праг", "VO2max"])
+    for (const name of ["Recovery", "Aerobic base", "Tempo", "Threshold", "VO2max"])
       expect(screen.getByText(name)).toBeInTheDocument();
     expect(screen.getByText("129–144")).toBeInTheDocument();
     expect(screen.getByText("168+")).toBeInTheDocument();
@@ -121,8 +121,8 @@ describe("profile preferences", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Рачно" })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "Рачно" }));
     expect(update).toHaveBeenLastCalledWith({ hrZones: { mode: "manual" } });
-    const z2 = await screen.findByLabelText("Почеток на зона 2 (удари/мин)");
-    const z3 = screen.getByLabelText("Почеток на зона 3 (удари/мин)");
+    const z2 = await screen.findByLabelText("Почеток на зона 2 (bpm)");
+    const z3 = screen.getByLabelText("Почеток на зона 3 (bpm)");
     await user.clear(z3);
     await user.type(z3, "110");
     await user.click(screen.getByRole("button", { name: "Зачувај зони" }));

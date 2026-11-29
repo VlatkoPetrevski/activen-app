@@ -47,14 +47,10 @@ describe("workout text", () => {
       duration: { type: "distance" as const, meters: 1000 },
       target,
     });
-    expect(stepHrText(t, step({ type: "hr_zone", zone: 4 }), null, zones)).toBe(
-      "Z4 · 158–171 уд/мин",
-    );
-    expect(stepHrText(t, step({ type: "hr_zone", zone: 5 }), null, zones)).toBe(
-      "Z5 · над 172 уд/мин",
-    );
+    expect(stepHrText(t, step({ type: "hr_zone", zone: 4 }), null, zones)).toBe("Z4 · 158–171 bpm");
+    expect(stepHrText(t, step({ type: "hr_zone", zone: 5 }), null, zones)).toBe("Z5 · над 172 bpm");
     expect(stepHrText(t, step({ type: "label", text: "T pace" }), null, zones)).toBe(
-      "Z4 · 158–171 уд/мин",
+      "Z4 · 158–171 bpm",
     );
     expect(stepHrText(t, step({ type: "hr_zone", zone: 2 }), null, [])).toBeNull();
   });

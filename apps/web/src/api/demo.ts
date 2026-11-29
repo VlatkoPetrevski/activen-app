@@ -116,7 +116,7 @@ const DEMO_GOALS: Record<string, { text: string; weeks: number; byCoach: boolean
   "demo-vlatko": { text: "Полумаратон за 1:45", weeks: 20, byCoach: false },
   "demo-mila": { text: "Маратон за 3:30", weeks: 22, byCoach: true },
   "demo-jovana": { text: "10k за 45 мин", weeks: 8, byCoach: true },
-  "demo-stefan": { text: "Трејл 25 км без пешачење", weeks: 12, byCoach: false },
+  "demo-stefan": { text: "Трејл 25 km без пешачење", weeks: 12, byCoach: false },
 };
 
 const COACH = { id: "demo-ana", name: "Ана Стојанова", email: "ana.coach@example.com" };

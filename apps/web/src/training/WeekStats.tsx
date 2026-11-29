@@ -165,7 +165,7 @@ export function WeekStats({
 
 /**
  * Phones: the week's totals fold up under the calendar; the folded line keeps the essentials
- * ("4/5 · 48,7 / 56 km · 5 ч 7 мин / 5 ч 49 мин").
+ * ("4/5 · 48,7 / 56 km · 5 h 7 min / 5 h 49 min").
  */
 export function WeekStatsSegment({
   calendar,

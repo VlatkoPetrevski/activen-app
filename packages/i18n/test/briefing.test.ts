@@ -113,7 +113,7 @@ describe("briefingText", () => {
       "Сонот го оцени како многу лош.",
     );
     expect(briefingText(mk, fmk, rated(5.5 * 3600, 2), advice({})).reason).toBe(
-      "Спиеше 5 ч 30 мин, а сонот беше лош.",
+      "Спиеше 5 h 30 min, а сонот беше лош.",
     );
     const typed = (seconds: number, quality: number | null) => ({
       ...readiness,
@@ -131,10 +131,10 @@ describe("briefingText", () => {
       ],
     });
     expect(briefingText(mk, fmk, typed(4.5 * 3600, 1), advice({})).reason).toBe(
-      "Спиеше под 5 ч, а сонот беше многу лош.",
+      "Спиеше под 5 h, а сонот беше многу лош.",
     );
     expect(briefingText(mk, fmk, typed(6.5 * 3600, null), advice({})).reason).toBe(
-      "Спиеше 6–7 ч, под потребата од 8 ч 0 мин.",
+      "Спиеше 6–7 h, под потребата од 8 h 0 min.",
     );
     expect(briefingText(en, fen, typed(9.5 * 3600, 5), advice({})).reason).toBe(
       "You slept 9+ h, and the night was excellent.",

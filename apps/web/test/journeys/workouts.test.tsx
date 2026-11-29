@@ -61,8 +61,8 @@ describe("structured workouts (demo)", () => {
     // Each step also gets its pulse, from the zones of Влатко's watch app.
     const pulse = await within(summary).findAllByTitle(/HR зоните на спортистот/);
     const texts = pulse.map((el) => el.textContent?.trim());
-    expect(texts[0]).toMatch(/^Z1 · до \d+ уд\/мин$/);
-    expect(texts).toContainEqual(expect.stringMatching(/^Z3 · \d+–\d+ уд\/мин$/));
+    expect(texts[0]).toMatch(/^Z1 · до \d+ bpm$/);
+    expect(texts).toContainEqual(expect.stringMatching(/^Z3 · \d+–\d+ bpm$/));
   });
 
   it("keeps the text as written without a structure when the coach chooses so", async () => {

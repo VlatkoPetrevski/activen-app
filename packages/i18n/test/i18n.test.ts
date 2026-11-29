@@ -147,14 +147,14 @@ describe("labels", () => {
     expect(labels.loadFocusFeedback(enT, "ABOVE_TARGETS")).toBe("Above targets");
   });
 
-  it("translates Garmin default zone names but keeps custom ones", () => {
+  it("keeps Garmin's zone names in English in every language, and custom ones as written", () => {
     const zones = garminHeartRateZones(190);
     expect(zones.map((z) => hrZoneName(mkT, z))).toEqual([
-      "Загревање",
-      "Лесно",
-      "Аеробно",
-      "Праг",
-      "Максимум",
+      "Warm Up",
+      "Easy",
+      "Aerobic",
+      "Threshold",
+      "Maximum",
     ]);
     expect(hrZoneName(mkT, { name: "AeT" })).toBe("AeT");
   });
@@ -192,12 +192,12 @@ describe("formatter", () => {
     expect(mkF.duration(2703)).toBe("45:03");
     expect(mkF.duration(-1)).toBe("");
     expect(mkF.duration(null)).toBe("");
-    expect(mkF.heartRate(152)).toBe("152 уд/мин");
+    expect(mkF.heartRate(152)).toBe("152 bpm");
     expect(enF.heartRate(152)).toBe("152 bpm");
   });
 
   it("formats totals, temperature, wind and unit values per unit system", () => {
-    expect(mkF.totalTime(5 * 3600 + 12 * 60 + 20)).toBe("5 ч 12 мин");
+    expect(mkF.totalTime(5 * 3600 + 12 * 60 + 20)).toBe("5 h 12 min");
     expect(enF.totalTime(45 * 60)).toBe("45 min");
     expect(enF.totalTime(null)).toBe("");
     expect(mkF.temperature(12.4)).toBe("12°");
@@ -235,5 +235,30 @@ describe("pseudo-localization", () => {
     const catalog = pseudoCatalog({ a: "Run" });
     expect(catalog.a).toBe("[Řüñ ~~]");
     expect(validateCatalogs({ en: CATALOGS.en, "en-XA": pseudoCatalog(CATALOGS.en) })).toEqual([]);
+  });
+});
+
+describe("international terms", () => {
+  // Units, zone names and sport abbreviations (km, min, h, s, bpm, AeT, VO2max…) stay as in
+  // English in every language: athletes read them the same on every watch and in every app.
+  const LETTER = "А-Яа-яЃѓЌќЉљЊњЏџЅѕЈјЀѐЍѝèÈ";
+  const LOCAL_UNIT = new RegExp(
+    `(?<![${LETTER}])(уд/мин|удари/мин|мин|ч|км|с|сек|ккал|кг|с/km)(?![${LETTER}])`,
+    "u",
+  );
+
+  it("no catalog writes a unit in a local script", () => {
+    for (const [locale, catalog] of Object.entries(CATALOGS))
+      for (const [key, value] of Object.entries(catalog))
+        expect(LOCAL_UNIT.exec(value)?.[0], `${locale} ${key}: ${value}`).toBeUndefined();
+  });
+
+  it("names the heart-rate zones as in English", () => {
+    const keys = Object.keys(en).filter((k) =>
+      /^hrZone\.(garmin\.\d|recovery|aerobic|tempo|threshold|vo2max)$/.test(k),
+    );
+    expect(keys).toHaveLength(10);
+    for (const key of keys)
+      expect(mk[key as keyof typeof mk], key).toBe(en[key as keyof typeof en]);
   });
 });
