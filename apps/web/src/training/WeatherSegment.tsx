@@ -9,7 +9,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useApi } from "../api/ApiContext.js";
 import { useI18n } from "../i18n/I18nContext.js";
-import { defaultPlace, requestDeviceLocation, type Place } from "../lib/location.js";
+import {
+  defaultPlace,
+  knownPlaces,
+  requestDeviceLocation,
+  savePlace,
+  type Place,
+} from "../lib/location.js";
+import { searchPlaces } from "../api/open-meteo.js";
 import { aqiColor, bestWindow, isNight } from "../lib/weather.js";
 import { Icon, type IconName } from "../ui/Icon.js";
 import { Segment } from "../ui/Segment.js";
@@ -154,12 +161,86 @@ function HourlyChart({ w, nowHour }: { w: WeatherDto; nowHour: number }) {
   );
 }
 
+/** Change the weather's city: search by name, or use this device's location. */
+function PlacePicker({
+  onPick,
+  onLocate,
+  onClose,
+}: {
+  onPick(place: Place): void;
+  onLocate(): void;
+  onClose(): void;
+}) {
+  const api = useApi();
+  const { t, locale } = useI18n();
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const search = async () => {
+    if (!q.trim()) return;
+    setBusy(true);
+    try {
+      setResults(api.mode === "demo" ? knownPlaces(q) : await searchPlaces(q, locale));
+    } catch {
+      setResults(knownPlaces(q));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="stack place-picker">
+      <form
+        className="row"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void search();
+        }}
+      >
+        <input
+          className="input grow"
+          aria-label={t("weather.place.search")}
+          placeholder={t("weather.place.placeholder")}
+          value={q}
+          autoFocus
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+          {t("weather.place.find")}
+        </button>
+      </form>
+      {results && results.length === 0 && <p className="small muted">{t("weather.place.none")}</p>}
+      {results && results.length > 0 && (
+        <ul className="place-results">
+          {results.map((p) => (
+            <li key={`${p.latitude},${p.longitude}`}>
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => onPick(p)}>
+                <Icon name="pin" size={14} /> {p.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="row wrap">
+        <button type="button" className="btn btn-ghost btn-small" onClick={onLocate}>
+          {t("weather.place.device")}
+        </button>
+        <span className="grow" />
+        <button type="button" className="btn btn-ghost btn-small" onClick={onClose}>
+          {t("common.cancel")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function WeatherSegment({ timeZone }: { timeZone: string }) {
   const api = useApi();
   const { t, f } = useI18n();
   const queryClient = useQueryClient();
   const [place, setPlace] = useState<Place>(() => defaultPlace(timeZone));
   const [locationError, setLocationError] = useState(false);
+  const [picking, setPicking] = useState(false);
   const query = useQuery({
     queryKey: ["weather", place.latitude, place.longitude],
     queryFn: () => api.weather(place),
@@ -189,7 +270,13 @@ export function WeatherSegment({ timeZone }: { timeZone: string }) {
   const aqiText = nowAqi === null ? null : t(`weather.aqi.${aqiLevel(nowAqi)}`);
   const outdoorClass = verdict.level === "great" ? "good" : verdict.level === "ok" ? "warn" : "bad";
 
+  const pick = (next: Place) => {
+    savePlace(next);
+    setPlace(next);
+    setPicking(false);
+  };
   const locateMe = async () => {
+    setPicking(false);
     setLocationError(false);
     try {
       const next = await requestDeviceLocation();
@@ -231,10 +318,24 @@ export function WeatherSegment({ timeZone }: { timeZone: string }) {
             <strong>{condition}</strong> ·{" "}
             {t("weather.feelsLike", { value: f.temperature(w.current.apparentTemperature) })}
           </span>
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => void locateMe()}>
-            <Icon name="pin" size={16} /> {w.location.name ?? t("weather.here")}
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            aria-label={t("weather.place.edit", { place: w.location.name ?? t("weather.here") })}
+            aria-expanded={picking}
+            onClick={() => setPicking((v) => !v)}
+          >
+            <Icon name="pin" size={16} /> {w.location.name ?? t("weather.here")}{" "}
+            <Icon name="edit" size={14} />
           </button>
         </div>
+        {picking && (
+          <PlacePicker
+            onPick={pick}
+            onLocate={() => void locateMe()}
+            onClose={() => setPicking(false)}
+          />
+        )}
         {locationError && (
           <p className="tiny muted">
             {t("weather.locationFailed", { place: w.location.name ?? "" })}

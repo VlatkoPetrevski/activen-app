@@ -1121,4 +1121,10 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "security.stepUp.confirm": "Потврди со passkey",
   "security.stepUp.noPasskey": "Немаш passkey. Додај еден во профилот, па врати се тука.",
   "security.stepUp.toProfile": "Оди во профилот",
+  "weather.place.edit": "Измени место за времето ({place})",
+  "weather.place.search": "Барај град",
+  "weather.place.placeholder": "на пр. Охрид",
+  "weather.place.find": "Барај",
+  "weather.place.none": "Нема таков град.",
+  "weather.place.device": "Користи ја мојата локација",
 };

@@ -1103,4 +1103,10 @@ export const uiEn = {
   "security.stepUp.confirm": "Confirm with passkey",
   "security.stepUp.noPasskey": "You have no passkey. Add one in your profile, then come back.",
   "security.stepUp.toProfile": "Go to profile",
+  "weather.place.edit": "Change the weather's place ({place})",
+  "weather.place.search": "Search city",
+  "weather.place.placeholder": "e.g. Ohrid",
+  "weather.place.find": "Search",
+  "weather.place.none": "No such city.",
+  "weather.place.device": "Use my location",
 } as const;

@@ -63,3 +63,31 @@ export function requestDeviceLocation(): Promise<Place> {
     );
   });
 }
+
+/** Keeps a chosen place for the next visit (this browser only). */
+export function savePlace(place: Place): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(place));
+  } catch {
+    /* keep for this view only */
+  }
+}
+
+const MORE_PLACES: Place[] = [
+  { name: "Охрид", latitude: 41.12, longitude: 20.8 },
+  { name: "Битола", latitude: 41.03, longitude: 21.33 },
+  { name: "Струмица", latitude: 41.44, longitude: 22.64 },
+  { name: "Тетово", latitude: 42.01, longitude: 20.97 },
+  { name: "Штип", latitude: 41.74, longitude: 22.19 },
+  { name: "Куманово", latitude: 42.13, longitude: 21.71 },
+  { name: "Маврово", latitude: 41.65, longitude: 20.74 },
+];
+
+/** Known places by name, for when the place search is offline (and for the demo). */
+export function knownPlaces(query: string): Place[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return [...MORE_PLACES, ...Object.values(BY_TIME_ZONE)].filter((p) =>
+    (p.name ?? "").toLowerCase().includes(q),
+  );
+}

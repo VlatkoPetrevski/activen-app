@@ -81,6 +81,7 @@ import {
   type SettingsInput,
 } from "./api.js";
 import { demoAdminOverview } from "./demo-admin.js";
+import type { Place } from "../lib/location.js";
 
 type Persona = "athlete" | "coach" | "admin";
 
@@ -795,7 +796,10 @@ export class DemoApi implements Api {
     return comment;
   }
 
-  weather = async () => this.delay(buildDemoWeather());
+  weather = async (place?: Place) => {
+    const w = buildDemoWeather();
+    return this.delay(place?.name ? { ...w, location: { ...w.location, name: place.name } } : w);
+  };
   briefing = async (date?: LocalDate) =>
     this.delay(this.briefingFor(this.me_(), date ?? this.today()));
   saveMorningInput = async (date: LocalDate, input: MorningInputDto) => {

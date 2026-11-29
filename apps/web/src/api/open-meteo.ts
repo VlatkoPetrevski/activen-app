@@ -37,6 +37,36 @@ interface AirResponse {
   hourly?: { time: string[]; european_aqi: (number | null)[] };
 }
 
+const GEOCODING = "https://geocoding-api.open-meteo.com/v1/search";
+
+/** Places by name (Open-Meteo geocoding, GeoNames data), for choosing the weather's city. */
+export async function searchPlaces(
+  name: string,
+  language: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<Place[]> {
+  const res = await fetchFn(
+    `${GEOCODING}?name=${encodeURIComponent(name.trim())}&count=6&language=${language}&format=json`,
+  );
+  if (!res.ok) throw new Error(`Geocoding unavailable (${res.status})`);
+  const body = (await res.json()) as {
+    results?: {
+      name: string;
+      country?: string;
+      admin1?: string;
+      latitude: number;
+      longitude: number;
+    }[];
+  };
+  return (body.results ?? []).map((r) => ({
+    name: [r.name, r.admin1 && r.admin1 !== r.name ? r.admin1 : null, r.country]
+      .filter(Boolean)
+      .join(", "),
+    latitude: Math.round(r.latitude * 100) / 100,
+    longitude: Math.round(r.longitude * 100) / 100,
+  }));
+}
+
 const hhmm = (iso: string | undefined) => (iso ?? "").slice(11, 16);
 
 export async function fetchWeather(
