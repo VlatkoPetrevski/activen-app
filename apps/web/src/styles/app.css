@@ -1437,10 +1437,39 @@ dialog.sheet::backdrop {
   display: flex;
   justify-content: center;
 }
-.demo-box {
-  padding: 12px 14px;
+/* The demo entry: a strip of its own above the form, not part of it. */
+.demo-strip {
+  width: min(440px, 100%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 8px 8px 14px;
   border-radius: var(--radius);
-  background: var(--bg-sunken);
+  background: var(--teal-soft);
+  border: 1px solid var(--border-soft);
+}
+.demo-strip-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.demo-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.demo-strip-actions .btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 14px;
+  color: var(--text);
+}
+@media (min-width: 900px) {
+  .demo-strip {
+    width: min(880px, 100%);
+  }
 }
 .coach-pill {
   display: inline-flex;

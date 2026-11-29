@@ -142,7 +142,8 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "auth.signOut": "Одјави се",
   "auth.terms":
     "Со продолжување се согласуваш со Условите за користење и Политиката за приватност.",
-  "auth.demo.intro": "Демо: разгледај го ActiveN со примерни податоци.",
+  "auth.demo.intro": "Разгледај го ActiveN со примерни податоци.",
+  "auth.demo.badge": "Демо",
   "auth.demo.athlete": "Пробај како спортист",
   "auth.demo.coach": "Пробај како тренер",
   "auth.provider.google": "Google",

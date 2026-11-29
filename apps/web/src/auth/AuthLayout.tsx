@@ -15,10 +15,13 @@ export const COACH_SIGN_IN = "/sign-in?coach";
 export function AuthLayout({
   coach,
   showCoachEntry = true,
+  before,
   children,
 }: {
   coach: boolean;
   showCoachEntry?: boolean;
+  /** Shown above the form, outside it (the demo entry). */
+  before?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -42,6 +45,7 @@ export function AuthLayout({
         </div>
       </header>
       <main className="auth-main">
+        {before}
         <div className={`auth-frame${coach ? " is-coach" : ""}`}>
           <aside className="auth-side wide-only" aria-label="ActiveN">
             <p className="auth-side-title">{t("auth.side.title")}</p>

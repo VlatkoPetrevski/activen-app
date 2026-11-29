@@ -171,8 +171,35 @@ export function SignInPage() {
       </AuthLayout>
     );
 
+  // The demo entry is not part of the sign-in form: its own strip above it.
+  const demoStrip = demo && signInDemo && (
+    <section className="demo-strip" aria-labelledby={`${id}-demo`}>
+      <p id={`${id}-demo`} className="demo-strip-text">
+        <span className="badge">{t("auth.demo.badge")}</span> {t("auth.demo.intro")}
+      </p>
+      <div className="demo-strip-actions">
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={busy}
+          onClick={() => void attempt(async () => void (await signInDemo("athlete")))}
+        >
+          <Icon name="run" size={16} /> {t("auth.demo.athlete")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={busy}
+          onClick={() => void attempt(async () => void (await signInDemo("coach")), "/coach")}
+        >
+          <Icon name="clipboard" size={16} /> {t("auth.demo.coach")}
+        </button>
+      </div>
+    </section>
+  );
+
   return (
-    <AuthLayout coach={coach}>
+    <AuthLayout coach={coach} before={demoStrip}>
       <div className="stack" style={{ gap: 4 }}>
         <h1>{coach ? t("auth.coach.title") : t("auth.welcome")}</h1>
         <p className="muted">{coach ? t("auth.coach.subtitle") : t("auth.tagline")}</p>
@@ -336,29 +363,6 @@ export function SignInPage() {
           </button>
         )}
 
-        {demo && signInDemo && (
-          <div className="demo-box stack">
-            <p className="small muted">{t("auth.demo.intro")}</p>
-            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => void attempt(async () => void (await signInDemo("athlete")))}
-              >
-                {t("auth.demo.athlete")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => void attempt(async () => void (await signInDemo("coach")), "/coach")}
-              >
-                {t("auth.demo.coach")}
-              </button>
-            </div>
-          </div>
-        )}
         <p className="tiny muted">{t("auth.terms")}</p>
       </div>
     </AuthLayout>
