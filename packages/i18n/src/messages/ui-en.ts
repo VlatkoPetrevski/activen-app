@@ -11,6 +11,7 @@ export const uiEn = {
   "activities.range.to": "To",
   "common.back": "Back",
   "activities.keyword": "Keyword",
+  "briefing.details": "Details: {title}",
   "nav.today": "Today",
   "nav.plan": "Plan",
   "nav.activities": "Activities",

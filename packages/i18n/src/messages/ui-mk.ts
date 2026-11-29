@@ -13,6 +13,7 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "activities.range.to": "До",
   "common.back": "Назад",
   "activities.keyword": "Клучен збор",
+  "briefing.details": "Детали: {title}",
   "nav.today": "Денес",
   "nav.plan": "План",
   "nav.activities": "Активности",

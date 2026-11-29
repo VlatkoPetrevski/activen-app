@@ -1408,8 +1408,6 @@ body {
   flex: none;
   display: grid;
   place-items: center;
-  align-self: stretch;
-  padding: 0 12px 0 4px;
   cursor: pointer;
 }
 .segment.open .segment-chevron {
@@ -3233,6 +3231,11 @@ div.import-report {
 .cmp-summary[aria-expanded="true"] .segment-chevron {
   transform: rotate(180deg);
 }
+.cmp-summary > .segment-chevron {
+  align-self: flex-start;
+  padding-top: 4px;
+  margin-right: -4px;
+}
 .cmp-day.compact .cmp-lines {
   padding: 4px 0 8px;
 }
@@ -3972,19 +3975,33 @@ div.import-report {
 }
 
 /* --- Info button: a discreet "i" that explains a section (ui/InfoButton.tsx) --- */
+/* Every expandable section: a narrow rail on the left — the arrow in the top-left corner, the
+   "i" under it (one column for all sections) — and the content beside it. */
 .segment-headrow {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
 }
-.segment-headrow .segment-head {
-  flex: 1;
+.segment-headrow > .segment-head {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   min-width: 0;
+  padding-left: 0;
+  padding-right: 12px;
+}
+.segment-headrow > .segment-chevron {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  padding: 12px 0 0 4px;
 }
 .segment-headrow > .info-btn {
-  margin-left: 8px;
-}
-.segment-headrow.with-help > .segment-head {
-  padding-left: 6px;
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  justify-self: center;
+  margin: 0 0 8px 4px;
 }
 .chart-title-row {
   display: flex;
@@ -4187,4 +4204,44 @@ div.import-report {
 .hourly[role="slider"]:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+/* Morning briefing: collapsed to its verdict; the same rail as every section (arrow, then i). */
+.briefing-head {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 6px;
+  margin-left: -8px;
+}
+.briefing-head > .briefing-chevron {
+  grid-column: 1;
+  grid-row: 1;
+  border: 0;
+  background: transparent;
+  padding: 2px 0 0;
+  color: var(--muted);
+}
+.briefing-head > .info-btn {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  justify-self: center;
+}
+.briefing-head > .briefing-summary {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 0;
+  cursor: pointer;
+  gap: 6px;
+}
+.briefing-chevron[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.briefing-body[hidden] {
+  display: none;
+}
+.briefing.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }

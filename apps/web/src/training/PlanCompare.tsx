@@ -204,6 +204,9 @@ export function PlanCompare({
                 aria-controls={`${baseId}-${day.date}`}
                 onClick={() => toggle(day.date)}
               >
+                <span className="segment-chevron" aria-hidden>
+                  <Icon name="chevronDown" size={18} />
+                </span>
                 <span className="plan-date">
                   <span className="dow">{f.date(day.date, "weekdayShort")}</span>
                   <span className="dom num">{Number(day.date.slice(8))}</span>
@@ -235,9 +238,6 @@ export function PlanCompare({
                       ) : null}
                     </span>
                   ))}
-                </span>
-                <span className="segment-chevron" aria-hidden>
-                  <Icon name="chevronDown" size={18} />
                 </span>
               </button>
             ) : (

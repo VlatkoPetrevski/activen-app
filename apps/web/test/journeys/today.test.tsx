@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { asAthlete, start } from "../support/app.js";
 
@@ -43,5 +43,20 @@ describe("weather by the hour", () => {
     expect(hours.getAttribute("aria-valuetext")).toMatch(
       /^00:00 · .+ · -?\d+° · Се чувствува како -?\d+° · Врнежи \d+ % · Ветер .+ · Воздух: .+$/,
     );
+  });
+});
+
+describe("morning briefing", () => {
+  it("shows only the verdict until opened; the arrow opens and closes the reasons", async () => {
+    const { user } = start();
+    await asAthlete(user);
+    const card = await screen.findByRole("region", { name: "Утрински брифинг" });
+    const arrow = within(card).getByRole("button", { name: "Детали: Утрински брифинг" });
+    expect(arrow).toHaveAttribute("aria-expanded", "false");
+    expect(within(card).getByRole("heading", { level: 2 })).toBeVisible();
+    await user.click(arrow);
+    expect(arrow).toHaveAttribute("aria-expanded", "true");
+    await user.click(arrow);
+    expect(arrow).toHaveAttribute("aria-expanded", "false");
   });
 });

@@ -74,7 +74,7 @@ describe("athlete app (demo)", () => {
     expect(readiness).toHaveAttribute("aria-expanded", "false");
     const weather = await screen.findByRole("button", { name: /Делумно облачно/ });
     await user.click(weather);
-    expect(screen.getByRole("img", { name: /Денес по часови/ })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Денес по часови" })).toBeInTheDocument();
     // Rating a session is not asked on Today: it comes from the watch, or is entered on the activity.
     expect(screen.queryByRole("button", { name: /Како помина последниот тренинг/ })).toBeNull();
 

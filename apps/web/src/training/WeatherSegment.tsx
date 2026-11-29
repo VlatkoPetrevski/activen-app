@@ -113,7 +113,8 @@ function HourlyChart({ w, nowHour }: { w: WeatherDto; nowHour: number }) {
   const maxI = temps.indexOf(Math.max(...temps));
   const minI = temps.indexOf(Math.min(...temps));
   const sel = Math.min(picked, hours.length - 1);
-  const selected = hours[sel]!;
+  const selected = hours[sel];
+  if (!selected) return null;
   const pick = (clientX: number) => {
     const box = svg.current?.getBoundingClientRect();
     if (!box || box.width === 0) return;
@@ -136,8 +137,8 @@ function HourlyChart({ w, nowHour }: { w: WeatherDto; nowHour: number }) {
         role="slider"
         tabIndex={0}
         aria-label={t("weather.hourly")}
-        aria-valuemin={hours[0]!.hour}
-        aria-valuemax={hours[hours.length - 1]!.hour}
+        aria-valuemin={hours[0]?.hour ?? 0}
+        aria-valuemax={hours.at(-1)?.hour ?? 23}
         aria-valuenow={selected.hour}
         aria-valuetext={hourText(t, f, selected)}
         onPointerDown={(e) => {
