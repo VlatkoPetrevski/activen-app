@@ -1982,6 +1982,55 @@ body {
   gap: 8px;
   align-items: center;
 }
+/* Activities: period, sort, filters, compare in one row; filters keep their width, the other
+   three share the rest equally. */
+.toolbar.toolbar-4 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px;
+}
+/* Period, sort and compare share the row equally; the filter button keeps its own width. */
+.toolbar-4 > * {
+  min-width: 0;
+}
+.toolbar-4 .btn {
+  white-space: nowrap;
+  justify-content: center;
+}
+/* A small drawn arrow instead of the native one leaves the text more room. */
+.toolbar-4 select.input {
+  appearance: none;
+  padding-right: 26px;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a7f76' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px;
+}
+@media (max-width: 420px) {
+  /* On a phone the two buttons take their text width; the two lists share the rest. */
+  .toolbar.toolbar-4 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    gap: 4px;
+  }
+  .toolbar-4 .input {
+    padding-left: 8px;
+    font-size: 13px;
+  }
+  .toolbar-4 .btn {
+    padding-left: 7px;
+    padding-right: 7px;
+    font-size: 13px;
+  }
+  .toolbar-4 select.input {
+    padding-right: 17px;
+    background-position: right 5px center;
+    background-size: 10px;
+  }
+  .toolbar-4 .btn svg {
+    display: none;
+  }
+}
+
 .toolbar .input {
   min-height: 38px;
   padding: 6px 10px;

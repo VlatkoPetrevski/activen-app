@@ -358,7 +358,7 @@ export function ActivitiesPage() {
             onChange={(run) => set({ run })}
           />
         )}
-        <div className="toolbar">
+        <div className="toolbar toolbar-4">
           <label className="sr-only" htmlFor="act-period">
             {t("activities.periodLabel")}
           </label>
@@ -400,7 +400,7 @@ export function ActivitiesPage() {
           </select>
           <button
             type="button"
-            className={`btn btn-secondary btn-small${extra ? " has-badge" : ""}`}
+            className={`btn btn-secondary btn-small toolbar-fixed${extra ? " has-badge" : ""}`}
             onClick={() => {
               setDraft(filter);
               setSheet(true);
