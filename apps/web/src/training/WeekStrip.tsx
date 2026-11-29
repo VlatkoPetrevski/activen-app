@@ -25,7 +25,7 @@ export function WeekStrip({ days, today }: { days: DayView[]; today: LocalDate }
           <div
             key={day.date}
             role="listitem"
-            className={`day-cell${day.date === today ? " today" : ""}`}
+            className={`day-cell${day.date === today ? " is-today" : ""}`}
             aria-label={`${f.date(day.date, "long")}${statusLabel ? ` — ${statusLabel}` : ""}`}
           >
             <span>{f.date(day.date, "weekdayShort")}</span>

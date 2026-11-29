@@ -113,7 +113,7 @@ export function MonthCalendar({
                     "month-day",
                     state ?? "",
                     d.slice(0, 7) !== inMonth ? "out" : "",
-                    d === today ? "today" : "",
+                    d === today ? "is-today" : "",
                   ].join(" ")}
                   aria-label={`${f.date(d, "long")}${state ? ` · ${t(`planner.legend.${state}`)}` : ""}`}
                   onClick={() => onPickDay(d)}

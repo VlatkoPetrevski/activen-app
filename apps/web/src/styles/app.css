@@ -881,7 +881,7 @@ dialog.sheet::backdrop {
   color: var(--muted);
   text-decoration: none;
 }
-.day-cell.today {
+.day-cell.is-today {
   background: var(--primary-soft);
   color: var(--text);
   font-weight: 700;
@@ -1983,7 +1983,7 @@ button.cmp-cell:hover {
   color: var(--muted);
   font-weight: 400;
 }
-.month-day.today span {
+.month-day.is-today span {
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 3px;
