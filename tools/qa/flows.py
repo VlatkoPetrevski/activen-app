@@ -166,7 +166,7 @@ async def athlete(b, width):
         await items.first.click()
         await expect(pg.get_by_role("heading", level=1)).to_have_text("Скопје — трчање")
         await pg.get_by_role("button", name="Назад").first.click()
-        await expect(pg.get_by_role("heading", level=1)).to_contain_text("Здраво")
+        await expect(pg.get_by_role("heading", level=1)).to_contain_text("Влатко")
         await main.get_by_role("button", name="Филтрирај").click()
         dlg = pg.get_by_role("dialog", name="Филтри")
         await expect(dlg).to_be_visible()
