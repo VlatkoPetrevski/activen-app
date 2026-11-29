@@ -54,6 +54,7 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "common.edit": "Измени",
   "common.add": "Додај",
   "common.close": "Затвори",
+  "common.tableScroll": "Табела: {title}",
   "common.loading": "Се вчитува…",
   "common.error": "Нешто тргна наопаку. Обиди се повторно.",
   "common.notFound": "Ова не е пронајдено. Можеби е отстрането.",

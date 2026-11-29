@@ -3480,6 +3480,12 @@ div.import-report {
   --seq-3: #6aabf1;
   --seq-4: #338ced;
   --seq-5: #1b64be;
+  /* Text on each step: whichever of ink / white reaches 4.5:1 (checked in tools/qa). */
+  --on-seq-1: #1f1a17;
+  --on-seq-2: #1f1a17;
+  --on-seq-3: #1f1a17;
+  --on-seq-4: #1f1a17;
+  --on-seq-5: #fff;
   --chart-grid: #ece3d9;
   --chart-axis: #cbbcae;
 }
@@ -3498,6 +3504,11 @@ div.import-report {
     --seq-3: #1b64be;
     --seq-4: #338ced;
     --seq-5: #84b9f3;
+    --on-seq-1: #fff;
+    --on-seq-2: #fff;
+    --on-seq-3: #fff;
+    --on-seq-4: #0b0b0b;
+    --on-seq-5: #0b0b0b;
     --chart-grid: #342c26;
     --chart-axis: #4d4239;
   }
@@ -3767,26 +3778,23 @@ div.import-report {
 }
 .heatmap td.heat-1 {
   background: var(--seq-1);
+  color: var(--on-seq-1);
 }
 .heatmap td.heat-2 {
   background: var(--seq-2);
+  color: var(--on-seq-2);
 }
 .heatmap td.heat-3 {
   background: var(--seq-3);
-  color: #fff;
+  color: var(--on-seq-3);
 }
 .heatmap td.heat-4 {
   background: var(--seq-4);
-  color: #fff;
+  color: var(--on-seq-4);
 }
 .heatmap td.heat-5 {
   background: var(--seq-5);
-  color: #fff;
-}
-@media (prefers-color-scheme: dark) {
-  .heatmap td.heat-5 {
-    color: #0b0b0b;
-  }
+  color: var(--on-seq-5);
 }
 .stat-sub {
   display: flex;
@@ -3910,21 +3918,23 @@ div.import-report {
 }
 .cohort-table td.heat-1 {
   background: var(--seq-1);
+  color: var(--on-seq-1);
 }
 .cohort-table td.heat-2 {
   background: var(--seq-2);
+  color: var(--on-seq-2);
 }
 .cohort-table td.heat-3 {
   background: var(--seq-3);
-  color: #fff;
+  color: var(--on-seq-3);
 }
 .cohort-table td.heat-4 {
   background: var(--seq-4);
-  color: #fff;
+  color: var(--on-seq-4);
 }
 .cohort-table td.heat-5 {
   background: var(--seq-5);
-  color: #fff;
+  color: var(--on-seq-5);
 }
 .cohort-table {
   border-collapse: separate;

@@ -14,6 +14,7 @@ import { QueryView } from "../../ui/States.js";
 import { useState } from "react";
 import { Tabs } from "../../ui/Tabs.js";
 import { HelpHeading } from "../../ui/HelpHeading.js";
+import { TableScroll } from "../../ui/TableScroll.js";
 
 const weekLabel = (d: string) => `${Number(d.slice(8))}.${Number(d.slice(5, 7))}`;
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -253,7 +254,7 @@ function Users({ d }: { d: AdminOverviewDto }) {
           subtitle={t("admin.cohorts.hint")}
           className="span-7"
         >
-          <div className="team-table-wrap">
+          <TableScroll title={t("admin.cohorts")}>
             <table className="team-table cohort-table">
               <caption className="sr-only">{t("admin.cohorts")}</caption>
               <thead>
@@ -284,7 +285,7 @@ function Users({ d }: { d: AdminOverviewDto }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </ChartCard>
         <ChartCard title={t("admin.roles")} help="adminRoles" className="span-5">
           <Donut
@@ -416,7 +417,7 @@ function Regions({ d }: { d: AdminOverviewDto }) {
         />
       </ChartCard>
       <section className="card span-12">
-        <div className="team-table-wrap">
+        <TableScroll title={t("admin.regions.table")}>
           <table className="team-table">
             <caption className="chart-title" style={{ textAlign: "left", paddingBottom: 8 }}>
               {t("admin.regions.table")}
@@ -446,7 +447,7 @@ function Regions({ d }: { d: AdminOverviewDto }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </section>
     </div>
   );

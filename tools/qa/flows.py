@@ -359,6 +359,27 @@ async def coach_and_admin(b, width):
             assert await pg.get_by_role("tab", name=tab).get_attribute("aria-selected") == "true"
 
     await step(f"{w} admin: separate instance, passkey sign-in, all tabs", admin)
+
+    async def heat_contrast():
+        # Every heat step's text reaches 4.5:1, in light and in dark (all five steps, not only
+        # the ones today's data happens to use).
+        await pg.get_by_role("tab", name="Корисници").click()
+        await pg.locator(".cohort-table").wait_for()
+        for theme in ("light", "dark"):
+            await pg.emulate_media(color_scheme=theme)
+            worst = await pg.evaluate("""() => {
+              const lum = c => { const [r,g,b] = c.match(/\\d+/g).slice(0,3).map(v => { v/=255; return v <= 0.03928 ? v/12.92 : ((v+0.055)/1.055)**2.4; }); return 0.2126*r + 0.7152*g + 0.0722*b; };
+              const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+              const td = document.createElement('td'); const table = document.querySelector('.cohort-table');
+              table.querySelector('tbody tr').appendChild(td); td.textContent = '50%';
+              let min = 99;
+              for (let n = 1; n <= 5; n++) { td.className = 'heat-' + n; const cs = getComputedStyle(td); min = Math.min(min, ratio(cs.color, cs.backgroundColor)); }
+              td.remove(); return min;
+            }""")
+            assert worst >= 4.5, f"{theme}: weakest heat-cell contrast {worst:.2f}"
+        await pg.emulate_media(color_scheme="light")
+
+    await step(f"{w} admin: heat-cell text contrast ≥ 4.5 in light and dark", heat_contrast)
     await step(f"{w} coach/admin: no console/page errors", lambda: _no(errors))
     await pg.close()
 

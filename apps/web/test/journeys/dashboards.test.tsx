@@ -82,9 +82,16 @@ describe("platform dashboard", () => {
       name: "Задржување по месец на регистрација",
     });
     expect(within(cohorts).getAllByRole("row")).toHaveLength(7);
+    // A wide table scrolls sideways on a phone: its scroll area is a named, focusable region.
+    const scroller = screen.getByRole("region", {
+      name: "Табела: Задржување по месец на регистрација",
+    });
+    expect(scroller).toContainElement(cohorts);
+    expect(scroller).toHaveAttribute("tabindex", "0");
 
     await user.click(screen.getByRole("tab", { name: "Региони" }));
     const regions = await screen.findByRole("table", { name: "Региони" });
+    expect(regions.closest("[role=region]")).toHaveAttribute("tabindex", "0");
     expect(within(regions).getAllByRole("row")[1]).toHaveTextContent("Северна Македонија");
     // Countries with fewer than 3 users are folded into "Other".
     expect(within(regions).getByRole("rowheader", { name: "Друго" })).toBeInTheDocument();

@@ -52,6 +52,7 @@ export const uiEn = {
   "common.edit": "Edit",
   "common.add": "Add",
   "common.close": "Close",
+  "common.tableScroll": "Table: {title}",
   "common.loading": "Loading…",
   "common.error": "Something went wrong. Please try again.",
   "common.notFound": "This was not found. It may have been removed.",

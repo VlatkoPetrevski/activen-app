@@ -19,6 +19,7 @@ import {
 import { Icon } from "../../../ui/Icon.js";
 import { QueryView } from "../../../ui/States.js";
 import { HelpHeading } from "../../../ui/HelpHeading.js";
+import { TableScroll } from "../../../ui/TableScroll.js";
 
 const LOAD_COLORS = {
   low: "var(--zone-2)",
@@ -133,7 +134,7 @@ function AthletesTable({ rows }: { rows: TeamAthleteRow[] }) {
     </th>
   );
   return (
-    <div className="team-table-wrap">
+    <TableScroll title={t("team.table.title")}>
       <table className="team-table">
         <caption className="sr-only">{t("team.table.title")}</caption>
         <thead>
@@ -199,7 +200,7 @@ function AthletesTable({ rows }: { rows: TeamAthleteRow[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
