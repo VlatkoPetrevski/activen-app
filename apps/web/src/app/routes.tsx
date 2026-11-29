@@ -13,7 +13,7 @@ import { TodayPage } from "../pages/Today.js";
 import { WelcomePage } from "../pages/Welcome.js";
 import { Loading } from "../ui/States.js";
 
-function RequireAuth({ children }: { children: ReactNode }) {
+export function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const location = useLocation();
   if (status === "loading") return <Loading />;
@@ -28,19 +28,11 @@ function RequireCoach({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function RequireAdmin({ children }: { children: ReactNode }) {
-  const { me } = useAuth();
-  if (!me?.user.roles.includes("admin")) return <Navigate to="/" replace />;
-  return <>{children}</>;
-}
-
-/** Coach-only accounts start in the workplace, operator-only accounts in the platform view. */
+/** Coach-only accounts start in the workplace. (The platform view is its own app: src/admin.) */
 function Home() {
   const { me } = useAuth();
   if (me && !me.user.roles.includes("athlete") && me.user.roles.includes("coach"))
     return <Navigate to="/coach" replace />;
-  if (me && !me.user.roles.includes("athlete") && me.user.roles.includes("admin"))
-    return <Navigate to="/admin" replace />;
   return <TodayPage />;
 }
 
@@ -76,27 +68,6 @@ export const routes: RouteObject[] = [
             path: "/profile",
             lazy: () =>
               import("../pages/profile/ProfilePage.js").then((m) => ({ Component: m.ProfilePage })),
-          },
-        ],
-      },
-      {
-        // The operators' dashboard: its own chunk, only for the admin role.
-        path: "/admin",
-        lazy: () =>
-          import("../layout/AdminShell.js").then((m) => ({
-            Component: () => (
-              <RequireAdmin>
-                <m.AdminShell />
-              </RequireAdmin>
-            ),
-          })),
-        children: [
-          {
-            index: true,
-            lazy: () =>
-              import("../pages/admin/AdminDashboard.js").then((m) => ({
-                Component: m.AdminDashboard,
-              })),
           },
         ],
       },

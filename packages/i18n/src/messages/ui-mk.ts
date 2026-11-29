@@ -853,7 +853,6 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "planImport.save": "Зачувај {count} дена",
   "planImport.saving": "Се зачувува… {saved}/{total}",
   "planImport.error": "Зачувувањето прекина (зачувани: {saved}). Обиди се повторно.",
-  "auth.demo.admin": "Пробај како администратор",
   "charts.table": "Табела со бројки",
   "group.running": "Трчање",
   "group.cycling": "Велосипед",
@@ -963,6 +962,15 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "team.daysTo": "за {days} д.",
   "team.sources":
     "Извори: интензитет 80/20 (Seiler; Stöggl и Sperlich), ACWR 0,8–1,3 (IOC 2016; Gabbett), форма (модел на Banister / PMC), тејпер (Bosquet и др. 2007), скок на долго трчање (BJSM 2025). Активностите се бројат само кај спортистите што ги споделуваат.",
+  "adminApp.title": "Платформа ActiveN",
+  "adminApp.subtitle": "Само за операторите на платформата.",
+  "adminApp.signIn": "Најави се со passkey",
+  "adminApp.unsupported":
+    "Овој прелистувач не поддржува passkeys. Користи нов прелистувач на уред со отпечаток, лице или PIN.",
+  "adminApp.hint":
+    "Passkey прво се додава во апликацијата ActiveN: Профил › Безбедност при најава. Влегуваат само сметките што операторите ги навеле.",
+  "adminApp.noAccess": "Нема пристап",
+  "adminApp.noAccessHint": "Оваа сметка не е оператор на платформата.",
   "admin.badge": "Платформа",
   "admin.title": "Платформа ActiveN",
   "admin.subtitle": "Корисници, активност, региони, тренери и извори — само збирни бројки.",

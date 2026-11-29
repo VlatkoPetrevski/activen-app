@@ -839,7 +839,6 @@ export const uiEn = {
   "planImport.save": "Save {count} days",
   "planImport.saving": "Saving… {saved}/{total}",
   "planImport.error": "Saving stopped ({saved} saved). Please try again.",
-  "auth.demo.admin": "Try as administrator",
   "charts.table": "Table of numbers",
   "group.running": "Running",
   "group.cycling": "Cycling",
@@ -948,6 +947,15 @@ export const uiEn = {
   "team.daysTo": "in {days} d",
   "team.sources":
     "Sources: 80/20 intensity (Seiler; Stöggl and Sperlich), ACWR 0.8–1.3 (IOC 2016; Gabbett), form (Banister model / PMC), taper (Bosquet et al. 2007), long-run spike (BJSM 2025). Activities count only for athletes who share them.",
+  "adminApp.title": "ActiveN platform",
+  "adminApp.subtitle": "For the platform's operators only.",
+  "adminApp.signIn": "Sign in with a passkey",
+  "adminApp.unsupported":
+    "This browser does not support passkeys. Use a current browser on a device with a fingerprint, face or PIN unlock.",
+  "adminApp.hint":
+    "Add the passkey first in the ActiveN app: Profile › Sign-in security. Only accounts listed by the operators get in.",
+  "adminApp.noAccess": "No access",
+  "adminApp.noAccessHint": "This account is not an operator of the platform.",
   "admin.badge": "Platform",
   "admin.title": "ActiveN platform",
   "admin.subtitle": "Users, activity, regions, coaches and sources — aggregate numbers only.",

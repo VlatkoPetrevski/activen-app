@@ -96,11 +96,11 @@ async def run(width):
             await pg.keyboard.press("Escape")
             await pg.get_by_role("link", name="Пораки").first.click(); await check(pg, f"{width} messages")
         results.append({"screen":f"{width} coach errors","errors":errors})
-        # Operators' dashboard.
-        base = os.environ.get("BASE", "http://localhost:4173/index.html")
+        # The platform app: its own build (pnpm build:admin-demo), served on ADMIN_BASE.
+        base = os.environ.get("ADMIN_BASE", "http://localhost:4174/index.html")
         await pg.evaluate("sessionStorage.clear()"); await pg.goto(base); await pg.wait_for_timeout(800)
-        await pg.get_by_role("button", name="Пробај како администратор").click(); await check(pg, f"{width} admin-step-up")
-        await pg.get_by_role("button", name="Потврди со passkey").click(); await check(pg, f"{width} admin")
+        await check(pg, f"{width} admin-sign-in")
+        await pg.get_by_role("button", name="Најави се со passkey").click(); await check(pg, f"{width} admin")
         for tab in ("Корисници", "Региони", "Тренери", "Активности и извори"):
             await pg.get_by_role("tab", name=tab).click(); await check(pg, f"{width} admin-{tab}")
         json.dump(results, open(os.environ.get("OUT", "a11y-report.json"),"w"), ensure_ascii=False, indent=1)

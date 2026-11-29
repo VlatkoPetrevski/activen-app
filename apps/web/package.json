@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "build:demo": "vite build --mode demo",
+    "build:admin": "vite build --mode admin",
+    "build:admin-demo": "vite build --mode admin-demo",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage"

@@ -101,6 +101,12 @@ const ConfigSchema = z
      * secrets, never in the repository; applied at startup and at each sign-in.
      */
     ADMIN_EMAILS: list,
+    /**
+     * The platform app's own address (e.g. https://admin.activen.app). Platform data is answered
+     * only to this origin; it is added to the CORS and passkey origins. Required in production
+     * when ADMIN_EMAILS is set.
+     */
+    ADMIN_WEB_URL: z.string().url().optional(),
     /** Directory for original uploaded activity files (kept for re-reading, deleted with the account). */
     ACTIVEN_FILE_STORE_DIR: z.string().min(1).default(".data/files"),
   })
@@ -108,6 +114,12 @@ const ConfigSchema = z
     if (c.EMAIL_TRANSPORT === "smtp")
       for (const key of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"] as const)
         if (!c[key]) ctx.addIssue({ code: "custom", path: [key], message: "is required for smtp" });
+    if (c.NODE_ENV === "production" && c.ADMIN_EMAILS.length > 0 && !c.ADMIN_WEB_URL)
+      ctx.addIssue({
+        code: "custom",
+        path: ["ADMIN_WEB_URL"],
+        message: "is required in production when ADMIN_EMAILS is set",
+      });
     if (c.NODE_ENV === "production" && !c.AUTH_SIGNING_KEY)
       ctx.addIssue({
         code: "custom",
@@ -115,14 +127,23 @@ const ConfigSchema = z
         message: "is required in production",
       });
   })
-  .transform((c) => ({
-    ...c,
-    COOKIE_SECURE: c.COOKIE_SECURE ?? c.NODE_ENV === "production",
-    WEBAUTHN_RP_ID: c.WEBAUTHN_RP_ID ?? new URL(c.PUBLIC_WEB_URL).hostname,
-    WEBAUTHN_ORIGINS: [
-      ...new Set([new URL(c.PUBLIC_WEB_URL).origin, ...c.CORS_ORIGINS, ...c.WEBAUTHN_ORIGINS]),
-    ],
-  }));
+  .transform((c) => {
+    const admin = c.ADMIN_WEB_URL ? [new URL(c.ADMIN_WEB_URL).origin] : [];
+    return {
+      ...c,
+      CORS_ORIGINS: [...new Set([...c.CORS_ORIGINS, ...admin])],
+      COOKIE_SECURE: c.COOKIE_SECURE ?? c.NODE_ENV === "production",
+      WEBAUTHN_RP_ID: c.WEBAUTHN_RP_ID ?? new URL(c.PUBLIC_WEB_URL).hostname,
+      WEBAUTHN_ORIGINS: [
+        ...new Set([
+          new URL(c.PUBLIC_WEB_URL).origin,
+          ...c.CORS_ORIGINS,
+          ...admin,
+          ...c.WEBAUTHN_ORIGINS,
+        ]),
+      ],
+    };
+  });
 
 export type AppConfig = z.output<typeof ConfigSchema>;
 

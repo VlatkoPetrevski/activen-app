@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DemoApi } from "../../src/api/demo.js";
+import { adminRoutes } from "../../src/admin/routes.js";
 import { App } from "../../src/app/App.js";
 
 /**
@@ -16,6 +17,16 @@ export function start() {
   return { api, user };
 }
 
+/** The platform app (admin.activen.app): its own routes on the same demo API. */
+export function startAdmin() {
+  window.location.hash = "";
+  localStorage.setItem("activen.locale", "mk");
+  const api = new DemoApi(() => "mk");
+  const user = userEvent.setup();
+  render(<App api={api} routing="memory" routes={adminRoutes} />);
+  return { api, user };
+}
+
 type User = ReturnType<typeof start>["user"];
 
 export async function asAthlete(user: User) {
@@ -28,8 +39,9 @@ export async function asCoach(user: User) {
   await screen.findByRole("heading", { name: "Бара внимание" });
 }
 
+/** Signs in to the platform app with the (simulated) passkey. */
 export async function asAdmin(user: User) {
-  await user.click(await screen.findByRole("button", { name: "Пробај како администратор" }));
+  await user.click(await screen.findByRole("button", { name: "Најави се со passkey" }));
   await screen.findByRole("heading", { level: 1, name: "Платформа ActiveN" });
 }
 

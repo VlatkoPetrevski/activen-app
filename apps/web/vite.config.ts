@@ -8,12 +8,26 @@ import { VitePWA } from "vite-plugin-pwa";
  * `vite build --mode demo`: a self-contained demo with sample data (no server), in-memory routing
  * and relative asset paths so it can be hosted on any path or embedded.
  */
+/**
+ * `vite build --mode admin` / `--mode admin-demo`: the platform dashboard as its own app
+ * (admin.html → index.html in dist-admin), deployed on its own origin (admin.activen.app).
+ */
+const ADMIN_MODES = new Set(["admin", "admin-demo"]);
+
 export default defineConfig(({ mode }) => ({
-  base: mode === "demo" ? "./" : "/",
+  base: mode === "demo" || mode === "admin-demo" ? "./" : "/",
   plugins: [
     react(),
+    ADMIN_MODES.has(mode) && {
+      name: "admin-entry-as-index",
+      enforce: "post" as const,
+      generateBundle(_: unknown, bundle: Record<string, { fileName: string }>) {
+        const page = bundle["admin.html"];
+        if (page) page.fileName = "index.html";
+      },
+    },
     VitePWA({
-      disable: mode === "demo",
+      disable: mode === "demo" || ADMIN_MODES.has(mode),
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],
       manifest: {
@@ -46,6 +60,10 @@ export default defineConfig(({ mode }) => ({
     // The demo also ships phone.html: the same app in a phone-sized frame.
     ...(mode === "demo" && {
       rollupOptions: { input: { main: "index.html", phone: "phone.html" } },
+    }),
+    ...(ADMIN_MODES.has(mode) && {
+      outDir: "dist-admin",
+      rollupOptions: { input: { admin: "admin.html" } },
     }),
   },
   test: {

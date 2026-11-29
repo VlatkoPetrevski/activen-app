@@ -1,12 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { createBrowserRouter, createMemoryRouter, RouterProvider } from "react-router";
+import {
+  createBrowserRouter,
+  createMemoryRouter,
+  RouterProvider,
+  type RouteObject,
+} from "react-router";
 import type { Api } from "../api/api.js";
 import { ApiProvider } from "../api/ApiContext.js";
 import { AuthProvider } from "../auth/AuthContext.js";
 import { I18nProvider } from "../i18n/I18nContext.js";
 import { ConfirmProvider } from "../ui/Confirm.js";
-import { routes } from "./routes.js";
+import { routes as appRoutes } from "./routes.js";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -20,7 +25,16 @@ export function createQueryClient() {
  * App root: API (real or demo), data cache, language, session, routes. The demo keeps routes in
  * memory: it runs embedded (e.g. in a hosted preview frame) where the URL cannot carry a path.
  */
-export function App({ api, routing }: { api: Api; routing: "browser" | "memory" }) {
+export function App({
+  api,
+  routing,
+  routes = appRoutes,
+}: {
+  api: Api;
+  routing: "browser" | "memory";
+  /** The athlete and coach app by default; the platform app passes its own (src/admin). */
+  routes?: RouteObject[];
+}) {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() =>
     routing === "memory"

@@ -169,16 +169,6 @@ export function SignInPage() {
                 >
                   {t("auth.demo.coach")}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-block"
-                  disabled={busy}
-                  onClick={() =>
-                    void attempt(async () => void (await signInDemo("admin")), "/admin")
-                  }
-                >
-                  {t("auth.demo.admin")}
-                </button>
               </div>
             )}
 

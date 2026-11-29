@@ -12,6 +12,9 @@ const topLevel = () => {
   }
 };
 
+/** The platform app's demo ships no phone view (admin.html only). */
+const HAS_PHONE_VIEW = import.meta.env.MODE !== "admin-demo";
+
 export function DemoBanner() {
   const api = useApi();
   const { signOut } = useAuth();
@@ -24,7 +27,7 @@ export function DemoBanner() {
       <button type="button" onClick={() => void signOut()}>
         {t("demo.exit")}
       </button>
-      {!mobile && topLevel() && (
+      {HAS_PHONE_VIEW && !mobile && topLevel() && (
         <a href="./phone.html" target="_top">
           {t("demo.phoneView")}
         </a>

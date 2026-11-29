@@ -79,3 +79,69 @@ describe("admin dashboard", () => {
     }
   });
 });
+
+describe("the platform app is its own instance", () => {
+  const APP = "https://app.activen.test";
+  const ADMIN = "https://admin.activen.test";
+
+  it("answers platform data only to the platform app's origin, after a passkey sign-in there", async () => {
+    const email = uniqueEmail("operator");
+    const own = await startHarness(
+      {},
+      { ADMIN_EMAILS: email, ADMIN_WEB_URL: ADMIN, WEBAUTHN_RP_ID: "activen.test" },
+    );
+    try {
+      // The passkey is made in the ActiveN app (same site: activen.test).
+      const admin = await signIn(own, email);
+      const opts = await own.http().post("/v1/me/passkeys/options").set(admin.auth).expect(200);
+      const device = new SoftAuthenticator(APP, "activen.test");
+      await own
+        .http()
+        .post("/v1/me/passkeys")
+        .set(admin.auth)
+        .send({ challengeId: opts.body.challengeId, response: device.create(opts.body.options) })
+        .expect(201);
+
+      // From the athlete and coach app, or with no origin at all, the routes do not exist.
+      await own.http().get("/v1/admin/overview").set(admin.auth).expect(404);
+      await own.http().get("/v1/admin/overview").set(admin.auth).set("Origin", APP).expect(404);
+
+      // Signing in with the passkey on the platform app is the fresh check the data needs.
+      const o = await own.http().post("/v1/auth/passkey/options").set("Origin", ADMIN).expect(200);
+      const signedIn = await own
+        .http()
+        .post("/v1/auth/passkey")
+        .set("Origin", ADMIN)
+        .send({
+          challengeId: o.body.challengeId,
+          response: device.get(o.body.options, { origin: ADMIN }),
+          client: "native",
+        })
+        .expect(200);
+      const res = await own
+        .http()
+        .get("/v1/admin/overview")
+        .set("Authorization", `Bearer ${signedIn.body.accessToken}`)
+        .set("Origin", ADMIN)
+        .expect(200);
+      expect(res.body.totals.admins).toBeGreaterThanOrEqual(1);
+      expect(res.headers["access-control-allow-origin"]).toBe(ADMIN);
+    } finally {
+      await own.close();
+    }
+  });
+
+  it("requires the platform app's address in production when there are operators", async () => {
+    const { loadConfig, ConfigError } = await import("../src/config.js");
+    const base = {
+      DATABASE_URL: "postgres://x@localhost/x",
+      NODE_ENV: "production",
+      AUTH_SIGNING_KEY: "{}",
+      ADMIN_EMAILS: "ops@example.com",
+    };
+    expect(() => loadConfig(base)).toThrow(ConfigError);
+    const c = loadConfig({ ...base, ADMIN_WEB_URL: "https://admin.activen.app" });
+    expect(c.CORS_ORIGINS).toContain("https://admin.activen.app");
+    expect(c.WEBAUTHN_ORIGINS).toContain("https://admin.activen.app");
+  });
+});

@@ -40,7 +40,6 @@ export function AthleteShell() {
   const { t } = useI18n();
   const me = useMe();
   const isCoach = me.user.roles.includes("coach");
-  const isAdmin = me.user.roles.includes("admin");
   const api = useApi();
   // Named paces in the athlete's plan ("M pace") get the numbers of their goal on every screen.
   const selfPlan = useMemo(() => selfTarget(api), [api]);
@@ -57,12 +56,6 @@ export function AthleteShell() {
             </NavLink>
           ))}
           <span className="spacer" />
-          {isAdmin && (
-            <NavLink to="/admin" className={navClass}>
-              <Icon name="progress" />
-              {t("admin.badge")}
-            </NavLink>
-          )}
           {isCoach && (
             <NavLink to="/coach" className={navClass}>
               <Icon name="swap" />

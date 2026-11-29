@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { asAdmin, asAthlete, asCoach, nav, start } from "../support/app.js";
+import { asAdmin, asAthlete, asCoach, nav, start, startAdmin } from "../support/app.js";
 
 /** The coach's team dashboard and the operators' platform dashboard (demo data). */
 beforeEach(() => {
@@ -66,14 +66,15 @@ describe("coach team dashboard", () => {
 });
 
 describe("platform dashboard", () => {
-  it("shows growth, users, regions, coaches and sources to an operator", async () => {
-    const { user } = start();
+  it("is its own app: an operator signs in with a passkey and sees growth, users, regions, coaches and sources", async () => {
+    const { user } = startAdmin();
+    // Only a passkey: no Google, email or demo personas here.
+    expect(await screen.findByRole("heading", { name: "Платформа ActiveN" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Пробај како/ })).toBeNull();
     await asAdmin(user);
-    // Platform data opens after a passkey check (step-up).
-    expect(await screen.findByRole("heading", { name: "Потврди дека си ти" })).toBeInTheDocument();
-    expect(screen.queryByText("Залепеност (DAU/MAU)")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Потврди со passkey" }));
+    // Signing in with the passkey is the fresh check the data needs: no second prompt.
     expect(await screen.findByText("Залепеност (DAU/MAU)")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Потврди дека си ти" })).toBeNull();
     expect(screen.getByRole("img", { name: "Раст на корисници" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Корисници" }));
@@ -100,11 +101,24 @@ describe("platform dashboard", () => {
     ).toBeInTheDocument();
   });
 
-  it("is not reachable for athletes or coaches", async () => {
+  it("is not part of the athlete and coach app", async () => {
     const { user, api } = start();
+    // No way in from the app's sign-in…
+    expect(await screen.findByRole("button", { name: "Пробај како спортист" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /администратор/ })).toBeNull();
     await asAthlete(user);
+    // …nor a link once signed in, and the data is refused.
     expect(screen.queryByRole("link", { name: "Платформа" })).toBeNull();
     await expect(api.adminOverview()).rejects.toMatchObject({ status: 403 });
     await waitFor(() => expect(screen.queryByText("Платформа ActiveN")).toBeNull());
+  });
+
+  it("shows nothing of the platform to a signed-in account that is not an operator", async () => {
+    sessionStorage.setItem("activen.demo.persona", "athlete");
+    const { user } = startAdmin();
+    expect(await screen.findByRole("heading", { name: "Нема пристап" })).toBeInTheDocument();
+    expect(screen.queryByText("Залепеност (DAU/MAU)")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Одјави се" }));
+    expect(await screen.findByRole("button", { name: "Најави се со passkey" })).toBeInTheDocument();
   });
 });
