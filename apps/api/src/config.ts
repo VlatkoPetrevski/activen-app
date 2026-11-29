@@ -91,6 +91,10 @@ const ConfigSchema = z
     WEBAUTHN_RP_NAME: z.string().min(1).default("ActiveN"),
     /** Extra origins allowed to use passkeys (e.g. android:apk-key-hash:… for the Android app). */
     WEBAUTHN_ORIGINS: list,
+    /** Password sign-in pauses for an account after this many failures in a row… */
+    PASSWORD_MAX_FAILURES: z.coerce.number().int().min(3).max(100).default(10),
+    /** …for this long (seconds). */
+    PASSWORD_LOCK_SECONDS: z.coerce.number().int().min(60).max(86_400).default(900),
     /** Email the person when their account is signed in on a new device. */
     SIGN_IN_ALERTS: z
       .enum(["true", "false"])

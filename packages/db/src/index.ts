@@ -8,6 +8,7 @@ export * from "./repositories/activity-files.js";
 export * from "./repositories/connections.js";
 export * from "./repositories/hr-zones.js";
 export * from "./repositories/plans.js";
+export * from "./repositories/passwords.js";
 export * from "./repositories/feedback.js";
 export * from "./repositories/sync-events.js";
 export * from "./repositories/coaching.js";

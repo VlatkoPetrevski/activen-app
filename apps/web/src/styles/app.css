@@ -584,6 +584,7 @@ a.list-item:hover {
   gap: 6px;
 }
 .field > label,
+.field > .label-row > label,
 .field > .label {
   font-size: 13px;
   font-weight: 700;
@@ -1292,8 +1293,11 @@ dialog.sheet::backdrop {
 
 .auth-page {
   min-height: 100dvh;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
   padding: 24px 16px;
   background:
     radial-gradient(1200px 500px at 10% -10%, var(--primary-soft), transparent 60%),
@@ -1305,6 +1309,229 @@ dialog.sheet::backdrop {
   flex-direction: column;
   gap: 16px;
 }
+/* --- Sign-in (design approved 29.11.2026) ------------------------------------------------------ */
+.auth-page:has(.auth-top) {
+  justify-content: flex-start;
+  padding: 0;
+  gap: 0;
+}
+.auth-top {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.auth-top-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.auth-main {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 16px 32px;
+}
+.auth-frame {
+  width: min(440px, 100%);
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 20px;
+}
+.auth-side {
+  display: none;
+}
+.auth-tabs {
+  display: flex;
+}
+.auth-tabs button {
+  flex: 1;
+  min-height: 38px;
+}
+.auth-tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.label-row a {
+  color: var(--primary-deep);
+  font-weight: 600;
+}
+.password-input {
+  position: relative;
+}
+.password-input .input {
+  width: 100%;
+  padding-right: 48px;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.password-toggle:hover {
+  color: var(--text);
+  background: var(--bg-sunken);
+}
+.password-rules {
+  margin-top: -6px;
+}
+.password-rules ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text);
+}
+.password-rules .ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--good);
+  font-weight: 600;
+}
+.btn-google {
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #c8c2bc;
+  gap: 10px;
+}
+.btn-google:hover {
+  background: #f8f6f4;
+}
+.btn-apple {
+  background: #000;
+  color: #fff;
+}
+.google-slot {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+}
+.demo-box {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+.coach-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  color: var(--primary-deep);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+}
+.coach-pill:hover {
+  background: var(--primary-soft);
+}
+.coach-entry {
+  width: min(440px, 100%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1.5px dashed var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  text-decoration: none;
+}
+.coach-entry-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.coach-entry-text strong {
+  font-size: 15px;
+}
+.auth-page .wide-only {
+  display: none;
+}
+@media (min-width: 900px) {
+  .auth-page .wide-only {
+    display: inline-flex;
+  }
+  .auth-page .narrow-only {
+    display: none;
+  }
+  .auth-top {
+    padding: 18px 32px;
+  }
+  .auth-frame {
+    width: min(880px, 100%);
+    grid-template-columns: 1fr 400px;
+  }
+  .auth-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+    padding: 40px 36px;
+    background: var(--surface-warm);
+  }
+  .auth-frame.is-coach .auth-side {
+    background: var(--teal-soft);
+  }
+  .auth-side-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .auth-side ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+    color: var(--text);
+  }
+  .auth-side li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .auth-form {
+    padding: 32px 32px 28px;
+  }
+}
+
 .or {
   display: flex;
   align-items: center;

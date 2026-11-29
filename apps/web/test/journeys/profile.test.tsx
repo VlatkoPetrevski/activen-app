@@ -92,9 +92,7 @@ describe("profile account", () => {
     await user.clear(screen.getByLabelText("DELETE"));
     await user.type(screen.getByLabelText("DELETE"), "DELETE");
     await user.click(remove);
-    expect(
-      await screen.findByRole("heading", { name: "Најави се во ActiveN" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Добредојде" })).toBeInTheDocument();
   });
 });
 

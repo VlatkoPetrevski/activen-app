@@ -59,7 +59,7 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 describe("sign-in methods", () => {
   it("lists the enabled providers", async () => {
     const res = await http().get("/v1/auth/providers").expect(200);
-    expect(res.body).toEqual({ google: true, apple: true, email: true });
+    expect(res.body).toEqual({ google: true, apple: true, email: true, password: true });
   });
 
   it("signs in with Google on the web: refresh token only in an HttpOnly cookie", async () => {
@@ -453,6 +453,7 @@ describe("rate limiting and configuration", () => {
         google: false,
         apple: false,
         email: true,
+        password: true,
       });
       await request(server)
         .post("/v1/auth/google")

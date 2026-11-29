@@ -10,6 +10,11 @@ import { MyCoachPage } from "../pages/MyCoach.js";
 import { NotFound } from "../pages/NotFound.js";
 import { PlanPage } from "../pages/Plan.js";
 import { SignInPage } from "../pages/SignIn.js";
+import {
+  ConfirmRegistrationPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+} from "../pages/PasswordPages.js";
 import { TodayPage } from "../pages/Today.js";
 import { WelcomePage } from "../pages/Welcome.js";
 
@@ -30,6 +35,9 @@ function Home() {
 export const routes: RouteObject[] = [
   { path: "/sign-in", element: <SignInPage /> },
   { path: "/auth/email", element: <EmailVerifyPage /> },
+  { path: "/auth/confirm", element: <ConfirmRegistrationPage /> },
+  { path: "/auth/forgot", element: <ForgotPasswordPage /> },
+  { path: "/auth/reset", element: <ResetPasswordPage /> },
   {
     element: (
       <RequireAuth>

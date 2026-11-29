@@ -30,8 +30,14 @@ export class DatabaseModule implements OnApplicationShutdown {
         },
         {
           provide: REPOSITORIES,
-          inject: [DATABASE],
-          useFactory: (database: Database) => createRepositories(database.db),
+          inject: [DATABASE, APP_CONFIG],
+          useFactory: (database: Database, config: AppConfig) =>
+            createRepositories(database.db, {
+              passwordLockout: {
+                maxFailures: config.PASSWORD_MAX_FAILURES,
+                lockSeconds: config.PASSWORD_LOCK_SECONDS,
+              },
+            }),
         },
       ],
       exports: [DATABASE, REPOSITORIES],

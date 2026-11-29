@@ -11,6 +11,7 @@ import { HrZonesRepository } from "./hr-zones.js";
 import { GoalsRepository } from "./goals.js";
 import { NotificationsRepository } from "./notifications.js";
 import { LoginTokensRepository, type LoginTokenPolicy } from "./login-tokens.js";
+import { PasswordsRepository, type PasswordLockoutPolicy } from "./passwords.js";
 import { PlansRepository } from "./plans.js";
 import { SessionsRepository, type SessionPolicy } from "./sessions.js";
 import { SettingsRepository } from "./settings.js";
@@ -37,11 +38,13 @@ export interface Repositories {
   goals: GoalsRepository;
   adminStats: AdminStatsRepository;
   security: SecurityRepository;
+  passwords: PasswordsRepository;
 }
 
 export interface RepositoryOptions {
   sessionPolicy?: SessionPolicy;
   loginTokenPolicy?: LoginTokenPolicy;
+  passwordLockout?: PasswordLockoutPolicy;
 }
 
 export function createRepositories(db: Db, options: RepositoryOptions = {}): Repositories {
@@ -63,6 +66,7 @@ export function createRepositories(db: Db, options: RepositoryOptions = {}): Rep
     notifications: new NotificationsRepository(db),
     goals: new GoalsRepository(db),
     adminStats: new AdminStatsRepository(db),
+    passwords: new PasswordsRepository(db, options.passwordLockout),
     security: new SecurityRepository(db),
   };
 }

@@ -49,7 +49,12 @@ export const consentScopeEnum = pgEnum("consent_scope", [
   "location",
   "comments",
 ]);
-export const loginTokenPurposeEnum = pgEnum("login_token_purpose", ["sign_in", "link"]);
+export const loginTokenPurposeEnum = pgEnum("login_token_purpose", [
+  "sign_in",
+  "link",
+  "register",
+  "reset",
+]);
 export const syncStatusEnum = pgEnum("sync_status", [
   "pending",
   "processing",
@@ -229,6 +234,8 @@ export const loginTokens = pgTable(
     createdAt: createdAt(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
+    /** Registration only: what the account is created with once the address is confirmed. */
+    payload: jsonb("payload"),
   },
   (t) => [
     uniqueIndex("login_tokens_hash_uq").on(t.tokenHash),
@@ -236,6 +243,21 @@ export const loginTokens = pgTable(
     check("login_tokens_link_user_ck", sql`(${t.purpose} = 'link') = (${t.userId} is not null)`),
   ],
 );
+
+/**
+ * A password for an account (ADR-0010 addendum, 29.11.2026). Only an Argon2id hash (PHC string,
+ * its own salt and parameters); counters for the per-account lockout after repeated failures.
+ */
+export const passwordCredentials = pgTable("password_credentials", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  hash: text("hash").notNull(),
+  failedAttempts: integer("failed_attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** AthleteSettings (domain/athlete-settings.ts). One row per user; missing row = defaults. */
 export const athleteSettings = pgTable(

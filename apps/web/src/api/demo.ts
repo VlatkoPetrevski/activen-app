@@ -503,7 +503,8 @@ export class DemoApi implements Api {
 
   // --- auth ---------------------------------------------------------------------------------------
 
-  providers: Api["providers"] = () => this.delay({ google: false, apple: false, email: false });
+  providers: Api["providers"] = () =>
+    this.delay({ google: false, apple: false, email: false, password: true });
   restoreSession = async () => {
     const persona = storage.get();
     if (!persona) return false;
@@ -521,6 +522,16 @@ export class DemoApi implements Api {
   verifyEmailSignIn: Api["verifyEmailSignIn"] = async () =>
     Promise.reject(new ApiError(501, "Not available in the demo"));
   signInWithIdToken: Api["signInWithIdToken"] = async () =>
+    Promise.reject(new ApiError(501, "Not available in the demo"));
+  /** The sign-in page opens the sample persona itself in the demo (`signInDemo`). */
+  signInWithPassword: Api["signInWithPassword"] = async () =>
+    Promise.reject(new ApiError(501, "Not available in the demo"));
+  /** Nothing is emailed in the demo; the page shows what would happen. */
+  registerWithPassword: Api["registerWithPassword"] = async () => this.delay(undefined);
+  confirmRegistration: Api["confirmRegistration"] = async () =>
+    Promise.reject(new ApiError(501, "Not available in the demo"));
+  forgotPassword: Api["forgotPassword"] = async () => this.delay(undefined);
+  resetPassword: Api["resetPassword"] = async () =>
     Promise.reject(new ApiError(501, "Not available in the demo"));
   signOut = async () => {
     this.persona = null;

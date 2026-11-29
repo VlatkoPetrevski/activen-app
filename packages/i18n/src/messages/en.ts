@@ -167,6 +167,19 @@ export const en = {
   "email.method.apple": "Apple",
   "email.method.email": "email link",
   "email.method.passkey": "passkey",
+  "email.method.password": "password",
+  "email.register.subject": "Confirm your email for ActiveN",
+  "email.register.body":
+    "Hi,\n\nTo open your ActiveN account, confirm your email with this link. It works once and expires in {minutes} minutes:\n\n{url}\n\nIf you did not sign up, ignore this email — the account will not be opened without the link.",
+  "email.registerExists.subject": "You already have an ActiveN account",
+  "email.registerExists.body":
+    "Hi,\n\nSomeone (most likely you) tried to open a new account with this email, but it already has an ActiveN account.\n\nSign in the way you usually do ({providers}). To set a password or if you forgot it, choose a new one here:\n{url}\n\nIf this was not you, ignore this email — the account has not changed.",
+  "email.reset.subject": "New password for ActiveN",
+  "email.reset.body":
+    "Hi,\n\nSet a new password with this link. It works once and expires in {minutes} minutes:\n\n{url}\n\nAfter the change, all devices are signed out.\n\nIf you did not ask for a new password, ignore this email — your password stays the same.",
+  "email.locked.subject": "Password sign-in is paused",
+  "email.locked.body":
+    "Hi,\n\nThere were {count} failed password sign-ins to your ActiveN account, so password sign-in is paused for {minutes} minutes.\n\nIf this was you, try again later or set a new password:\n{url}\n\nIf it was not you, someone is guessing your password: set a new, long one and turn on two-step sign-in with a passkey.",
   "email.link.subject": "Confirm your email for ActiveN",
   "email.link.body":
     "Hi,\n\nUse this link to add this email as a sign-in method to your ActiveN account. It works once and expires in {minutes} minutes:\n\n{url}\n\nIf you did not ask for it, ignore this email.",

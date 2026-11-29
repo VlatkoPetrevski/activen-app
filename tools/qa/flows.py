@@ -23,7 +23,7 @@ async def step(name, fn):
         await fn()
         results.append({"check": name, "ok": True})
     except Exception as e:  # noqa: BLE001 - report every failure, keep going
-        results.append({"check": name, "ok": False, "error": str(e).splitlines()[0][:300]})
+        results.append({"check": name, "ok": False, "error": ((str(e) or repr(e)).splitlines() or [repr(e)])[0][:300]})
 
 
 async def athlete(b, width):
@@ -384,10 +384,97 @@ async def coach_and_admin(b, width):
     await pg.close()
 
 
+async def sign_in_page(b, width):
+    """The sign-in page (design approved 29.11.2026): tabs, password rules, coach mode, forgot."""
+    w = f"{width}"
+    pg = await b.new_page(viewport={"width": width, "height": 900}, locale="mk-MK")
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    await pg.goto(BASE)
+    await pg.get_by_role("heading", name="Добредојде").wait_for()
+
+    async def layout():
+        wide = width >= 900
+        pill = pg.locator(".coach-pill")
+        entry = pg.locator(".coach-entry")
+        assert await pill.is_visible() == wide, "coach pill visibility"
+        assert await entry.is_visible() == (not wide), "coach entry visibility"
+        assert await pg.locator(".auth-side").is_visible() == wide, "side panel visibility"
+        # One coach entry is reachable for screen readers at any width.
+        n = await pg.get_by_role("link", name="Тренер си?", exact=True).count() + await pg.get_by_role(
+            "link", name="Тренер си? Влез за тренери", exact=True
+        ).count()
+        assert n == 1, f"{n} coach entries exposed"
+        assert not await pg.get_by_role("button", name="Продолжи со Apple").count(), "Apple shown"
+
+    await step(f"{w} sign-in: layout, one coach entry, Apple hidden", layout)
+
+    async def password_toggle():
+        pw = pg.get_by_role("textbox", name="Лозинка")
+        await pw.fill("tajna")
+        assert await pw.get_attribute("type") == "password"
+        await pg.get_by_role("button", name="Прикажи ја лозинката").click()
+        assert await pw.get_attribute("type") == "text"
+        await pg.get_by_role("button", name="Скриј ја лозинката").click()
+        assert await pw.get_attribute("type") == "password"
+        assert await pw.get_attribute("autocomplete") == "current-password"
+
+    await step(f"{w} sign-in: show/hide password", password_toggle)
+
+    async def register():
+        tab = pg.get_by_role("tab", name="Нова сметка")
+        await pg.get_by_role("tab", name="Најава").focus()
+        await tab.click()
+        assert await tab.get_attribute("aria-selected") == "true"
+        await pg.get_by_role("textbox", name="Е-пошта").fill("ana@example.com")
+        pw = pg.get_by_role("textbox", name="Лозинка")
+        assert await pw.get_attribute("autocomplete") == "new-password"
+        await pw.fill("lozinka1")
+        await expect(pg.get_by_text("Уште 2 знаци")).to_be_visible()
+        await pg.get_by_role("button", name="Отвори сметка").click()
+        assert await pw.evaluate("el => document.activeElement === el"), "focus not on password"
+        await pw.fill("planinski trk vo maj")
+        await expect(pg.get_by_text("Добра лозинка")).to_be_visible()
+        await pg.get_by_role("button", name="Отвори сметка").click()
+        await expect(pg.get_by_role("status")).to_contain_text("ana@example.com")
+
+    await step(f"{w} sign-in: create account, live rules, confirmation note", register)
+
+    async def coach_mode():
+        await pg.locator(".coach-pill:visible, .coach-entry:visible").first.click()
+        await expect(pg.get_by_role("heading", name="Најава за тренери")).to_be_visible()
+        await pg.get_by_role("button", name="Продолжи со Google").click()
+        await expect(pg.get_by_role("heading", level=1)).to_contain_text("Спортисти")
+        await pg.get_by_role("button", name=r"Одјави се").last.click() if await pg.get_by_role(
+            "button", name="Одјави се"
+        ).count() else None
+
+    await step(f"{w} sign-in: coach mode opens the coach panel", coach_mode)
+
+    async def forgot():
+        await pg.evaluate("sessionStorage.clear(); localStorage.removeItem('activen.demo')")
+        await pg.goto(BASE)
+        await pg.get_by_role("heading", name="Добредојде").wait_for()
+        await pg.get_by_role("textbox", name="Е-пошта").fill("vlatko@example.com")
+        await pg.get_by_role("link", name="Заборавена лозинка").click()
+        await expect(pg.get_by_role("heading", name="Заборавена лозинка")).to_be_visible()
+        await expect(pg.get_by_role("textbox", name="Е-пошта")).to_have_value("vlatko@example.com")
+        await pg.get_by_role("button", name="Прати линк").click()
+        await expect(pg.get_by_role("status")).to_contain_text("Ако постои сметка")
+        await pg.get_by_role("link", name="Назад кон најава").click()
+        await expect(pg.get_by_role("heading", name="Добредојде")).to_be_visible()
+
+    await step(f"{w} sign-in: forgot password", forgot)
+    await step(f"{w} sign-in: no console/page errors", lambda: _no(errors))
+    await pg.close()
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--no-sandbox"])
         for width in (390, 1280):
+            await sign_in_page(b, width)
             await athlete(b, width)
             await coach_and_admin(b, width)
         await b.close()

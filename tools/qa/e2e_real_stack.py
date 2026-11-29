@@ -3,15 +3,16 @@ import asyncio, json, re, time
 from playwright.async_api import async_playwright, expect
 BASE="http://localhost:5173"
 problems=[]
+PASSWORD="planinski trk vo maj"
 seen=[]  # expected noise, listed so it can be checked: 401 before sign-in, blocked outside hosts
-def link_for(email):
+def link_for(email, path="#token="):
     for _ in range(40):
         for line in reversed(open(os.environ.get("API_LOG", "api.log")).read().splitlines()):
             if '"Mailer"' in line or "email (log transport)" in line:
                 d=json.loads(line)
                 if d.get("to")==email and "text" in d:
                     m=re.search(r"https?://\S+", d["text"])
-                    if m: return m.group(0)
+                    if m and path in m.group(0): return m.group(0)
         time.sleep(0.25)
     raise RuntimeError("no link for "+email)
 async def sign_in(b, email, name=None, coach=False):
@@ -22,17 +23,28 @@ async def sign_in(b, email, name=None, coach=False):
     pg.on("response", lambda r: r.status>=500 and problems.append((email,"http",r.status,r.url)))
     pg.on("response", lambda r: r.status in (401, 403) and seen.append((email, r.status, r.request.method, r.url)))
     pg.on("requestfailed", lambda r: seen.append((email, "failed", r.url[:90], r.failure)))
-    await pg.goto(BASE+"/sign-in")
-    await pg.get_by_label("Е-пошта").fill(email)
+    # Sign up with email and password (ADR-0010 addendum); coaches through "Are you a coach?".
+    await pg.goto(BASE+("/sign-in?coach" if coach else "/sign-in"))
     open(os.environ.get("API_LOG", "api.log"),"a").close()
-    await pg.get_by_role("button", name="Прати ми линк за најава").click()
-    await pg.wait_for_timeout(800)
-    await pg.goto(link_for(email).replace("http://localhost:5173", BASE))
-    await pg.wait_for_timeout(1500)
-    if await pg.get_by_role("heading", name="Добредојде во ActiveN").count():
-        if name: await pg.get_by_label("Како да те викаме?").fill(name)
-        if coach: await pg.get_by_role("checkbox", name="Тренирам и спортисти (тренер)").check()
-        await pg.get_by_role("button", name="Почни").click(); await pg.wait_for_timeout(1500)
+    await pg.get_by_role("tab", name="Нова сметка").click()
+    if name: await pg.get_by_role("textbox", name="Име (по избор)").fill(name)
+    await pg.get_by_role("textbox", name="Е-пошта").fill(email)
+    await pg.get_by_role("textbox", name="Лозинка").fill(PASSWORD)
+    await pg.get_by_role("button", name="Отвори сметка").click()
+    await expect(pg.get_by_role("status")).to_contain_text(email)
+    link = link_for(email).replace("http://localhost:5173", BASE)
+    await pg.goto(link)
+    if "/auth/reset" in link:
+        # The address already had an account (the seeded athlete): the email offers to set a
+        # password instead of opening a second account.
+        await pg.get_by_role("textbox", name="Нова лозинка").fill(PASSWORD)
+        await pg.get_by_role("button", name="Зачувај и најави се").click()
+        await expect(pg.get_by_role("heading", level=1)).to_contain_text("athlete.e2e", timeout=15000)
+        return ctx, pg
+    await expect(pg.get_by_role("heading", name="Добредојде во ActiveN")).to_be_visible(timeout=15000)
+    if coach:
+        await expect(pg.get_by_role("checkbox", name="Тренирам и спортисти (тренер)")).to_be_checked()
+    await pg.get_by_role("button", name="Почни").click(); await pg.wait_for_timeout(1500)
     return ctx, pg
 async def main():
     async with async_playwright() as p:
@@ -98,6 +110,19 @@ async def main():
         await a.get_by_role("checkbox", name=re.compile("Автоматски предлог")).uncheck(); await a.wait_for_timeout(1000)
         await a.reload(); await a.wait_for_timeout(2000)
         await expect(a.get_by_text("Автоматски предлог: исклучен")).to_be_visible(); step("setting persisted")
+        # Sign out, then back in with the password; a wrong one gets the one plain message.
+        await a.get_by_role("button", name=re.compile("Одјави се")).first.click()
+        await expect(a.get_by_role("heading", name="Добредојде")).to_be_visible()
+        await a.get_by_role("textbox", name="Е-пошта").fill("Coach.E2E@example.com")
+        await a.get_by_role("textbox", name="Лозинка").fill("pogreshna lozinka")
+        await a.get_by_role("button", name="Најави се", exact=True).click()
+        await expect(a.get_by_role("alert")).to_contain_text("не се точни")
+        await a.get_by_role("textbox", name="Лозинка").fill(PASSWORD)
+        await a.get_by_role("button", name="Најави се", exact=True).click()
+        # Back where the person was (the profile they signed out from).
+        await expect(a.get_by_role("heading", level=1)).to_have_text("Профил", timeout=15000)
+        await expect(a.get_by_text("coach.e2e@example.com").first).to_be_visible()
+        step("password sign-out / sign-in (wrong, then right)")
         print("PROBLEMS", problems)
         print("SEEN", *seen, sep="\n  ")
         await b.close()

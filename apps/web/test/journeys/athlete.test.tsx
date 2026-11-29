@@ -157,7 +157,7 @@ describe("athlete app (demo)", () => {
     await user.click(screen.getAllByRole("button", { name: "EN" })[0]!);
     expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Sign out/ }));
-    expect(await screen.findByRole("heading", { name: "Sign in to ActiveN" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
   });
 });
 

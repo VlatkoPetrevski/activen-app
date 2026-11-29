@@ -241,6 +241,7 @@ describe("magic-link tokens", () => {
       email: "vlatko@example.com",
       purpose: "sign_in",
       userId: null,
+      payload: null,
     });
     await expect(repos().loginTokens.consume(issued!.token, "sign_in")).rejects.toMatchObject({
       reason: "invalid",

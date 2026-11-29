@@ -36,6 +36,9 @@ export const SECURITY_ACTIONS = [
   "require_passkey_on",
   "require_passkey_off",
   "sessions_revoked",
+  "password_set",
+  "password_reset",
+  "password_locked",
 ] as const;
 export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
 

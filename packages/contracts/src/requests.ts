@@ -33,6 +33,34 @@ export const EmailStart = z.object({
   locale: z.string().max(35).optional(),
 });
 export const EmailVerify = z.object({ token: z.string().min(20).max(128), client: ClientKind });
+
+/**
+ * Passwords: only the length is checked here (the rest of the policy is the server's, see
+ * `passwordProblems` in @activen/domain) so an over-long body is refused before any hashing.
+ */
+const Password = z.string().min(1).max(256);
+export const PasswordSignIn = z.object({
+  email: z.string().min(3).max(254),
+  password: Password,
+  client: ClientKind,
+});
+export const PasswordRegister = z.object({
+  email: z.string().min(3).max(254),
+  password: Password,
+  displayName: z.string().trim().max(100).optional(),
+  /** Signed up from "Are you a coach?": the account starts as a coach. */
+  coach: z.boolean().default(false),
+  locale: z.string().max(35).optional(),
+});
+export const PasswordForgot = z.object({
+  email: z.string().min(3).max(254),
+  locale: z.string().max(35).optional(),
+});
+export const PasswordReset = z.object({
+  token: z.string().min(20).max(128),
+  password: Password,
+  client: ClientKind,
+});
 export const RefreshBody = z.object({
   refreshToken: z.string().min(20).max(128).optional(),
   client: ClientKind,

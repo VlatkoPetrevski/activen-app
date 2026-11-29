@@ -1,8 +1,16 @@
-import { AuthError, type Repositories, type User } from "@activen/db";
+import { AuthError, ValidationError, type Repositories, type User } from "@activen/db";
+import { passwordProblems } from "@activen/domain";
 import { createTranslator, negotiateLocale } from "@activen/i18n";
 import { Inject, Injectable } from "@nestjs/common";
 import type { AppConfig } from "../config.js";
-import { APP_CONFIG, ID_TOKEN_VERIFIER, MAILER, REPOSITORIES, TOKEN_SERVICE } from "../tokens.js";
+import {
+  APP_CONFIG,
+  ID_TOKEN_VERIFIER,
+  MAILER,
+  PASSWORD_HASHER,
+  REPOSITORIES,
+  TOKEN_SERVICE,
+} from "../tokens.js";
 import type {
   AuthenticationResponseJSON,
   PublicKeyCredentialRequestOptionsJSON,
@@ -10,6 +18,7 @@ import type {
 import { describeDevice } from "./device.js";
 import type { IdProvider, IdTokenVerifier } from "./id-token.verifier.js";
 import type { Mailer } from "./mailer.js";
+import type { PasswordHasher } from "./password.hasher.js";
 import { newSecondStepToken, PasskeyService, sha256 } from "./passkeys.service.js";
 import type { TokenService } from "./token.service.js";
 
@@ -38,7 +47,7 @@ export type SignInOutcome = SignInResult | SecondStepRequired;
 export const isSecondStep = (r: SignInOutcome | RefreshResult): r is SecondStepRequired =>
   "mfaRequired" in r;
 
-type Method = "google" | "apple" | "email" | "passkey";
+type Method = "google" | "apple" | "email" | "passkey" | "password";
 
 export interface RefreshResult {
   accessToken: string;
@@ -49,6 +58,21 @@ export interface RefreshResult {
 
 const LOGIN_LINK_MINUTES = 15;
 
+/**
+ * Checked when the address has no password, so an unknown address costs the same time as a
+ * wrong password (no account discovery by timing). A real Argon2id hash of a random value.
+ */
+const DUMMY_HASH =
+  "$argon2id$v=19$m=19456,t=2,p=1$4BUB3GVnvBUE7r+eqb/cSQ$5fE3p29LNeMpVCpjTT9BkTRVbSYezBhHUgGFjhYyHoY";
+
+/** What a confirmed registration creates (kept in the registration token until then). */
+interface PendingAccount {
+  hash: string;
+  displayName: string;
+  coach: boolean;
+  locale: string | null;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -58,18 +82,210 @@ export class AuthService {
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(PasskeyService) private readonly passkeys: PasskeyService,
+    @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
   ) {}
 
   private isAdminEmail(email: string): boolean {
     return this.config.ADMIN_EMAILS.some((e) => e.toLowerCase() === email);
   }
 
-  providers(): Record<IdProvider | "email", boolean> {
+  providers(): Record<IdProvider | "email" | "password", boolean> {
     return {
       google: this.idTokens.enabled("google"),
       apple: this.idTokens.enabled("apple"),
       email: true,
+      password: true,
     };
+  }
+
+  // --- passwords (ADR-0010 addendum, 29.11.2026) --------------------------------------------------
+
+  /** 422 with the reasons, so the form can say what to change. */
+  private checkPassword(password: string, email: string): void {
+    const problems = passwordProblems(password, email);
+    if (problems.length) throw new ValidationError("weak_password", { password: problems });
+  }
+
+  /**
+   * Sign-up with email and password. The account is created only when the address is confirmed
+   * through the emailed link, so nobody can open an account on someone else's address. The
+   * answer is the same whether the address is free, already has an account or hit the hourly
+   * limit; an existing owner gets an email saying so, with a link to set a password.
+   */
+  async register(
+    input: {
+      email: string;
+      password: string;
+      displayName?: string | undefined;
+      coach: boolean;
+      locale?: string | undefined;
+    },
+    acceptLanguage?: string,
+  ): Promise<void> {
+    const email = input.email.trim().toLowerCase();
+    this.checkPassword(input.password, email);
+    // Hash in both branches: the answer takes as long whether or not the address is taken.
+    const hash = await this.hasher.hash(input.password);
+    const locale = negotiateLocale({
+      userPreference: input.locale ?? null,
+      acceptLanguage: acceptLanguage ?? null,
+    });
+    const { t } = createTranslator(locale);
+    const owner = await this.repos.users.findIdByEmail(email);
+    if (owner) {
+      const issued = await this.repos.loginTokens.issue(email, "reset");
+      if (!issued) return;
+      const providers = (await this.repos.users.identities(owner))
+        .map((i) => t(`email.method.${i.provider}` as "email.method.google"))
+        .concat((await this.repos.passwords.has(owner)) ? [t("email.method.password")] : []);
+      await this.mailer.send({
+        to: issued.email,
+        subject: t("email.registerExists.subject"),
+        text: t("email.registerExists.body", {
+          providers: [...new Set(providers)].join(", "),
+          url: this.webUrl("auth/reset", issued.token),
+        }),
+      });
+      return;
+    }
+    const pending: PendingAccount = {
+      hash,
+      displayName: input.displayName?.trim() ?? "",
+      coach: input.coach,
+      locale: input.locale ?? null,
+    };
+    const issued = await this.repos.loginTokens.issue(email, "register", null, { ...pending });
+    if (!issued) return;
+    await this.mailer.send({
+      to: issued.email,
+      subject: t("email.register.subject"),
+      text: t("email.register.body", {
+        url: this.webUrl("auth/confirm", issued.token),
+        minutes: LOGIN_LINK_MINUTES,
+      }),
+    });
+  }
+
+  /** The emailed confirmation: creates the account (or, if one appeared meanwhile, signs in). */
+  async confirmRegistration(token: string, userAgent: string | null): Promise<SignInOutcome> {
+    const { email, payload } = await this.repos.loginTokens.consume(token, "register");
+    const pending = payload as PendingAccount;
+    const { user, created } = await this.repos.users.findOrCreateByIdentity({
+      provider: "email",
+      subject: email,
+      email,
+      displayName: pending.displayName,
+      // A coach trains too (onboarding keeps "athlete" on); the coach panel opens first.
+      ...(pending.coach ? { roles: ["athlete", "coach"] as const } : {}),
+    });
+    // The mailbox is the recovery channel: confirming it may set a password on an account that
+    // has none. An existing password is never replaced this way (that is what reset is for).
+    if (created || !(await this.repos.passwords.has(user.id))) {
+      await this.repos.passwords.set(user.id, pending.hash);
+      await this.repos.security.record(user.id, "password_set", {});
+    }
+    if (created && pending.locale) {
+      const settings = await this.repos.settings.get(user.id);
+      await this.repos.settings.save(user.id, { ...settings, locale: pending.locale });
+    }
+    return this.firstStepDone(user, created, userAgent, "password");
+  }
+
+  /**
+   * Email and password. Every failure answers the same 401 `invalid_credentials`: unknown address,
+   * wrong password, an account without a password, or a paused account (its owner is emailed).
+   */
+  async signInWithPassword(
+    input: { email: string; password: string },
+    userAgent: string | null,
+  ): Promise<SignInOutcome> {
+    const email = input.email.trim().toLowerCase();
+    const userId = await this.repos.users.findIdByEmail(email);
+    const credential = userId ? await this.repos.passwords.get(userId) : null;
+    if (!userId || !credential || credential.lockedUntil) {
+      await this.hasher.verify(DUMMY_HASH, input.password);
+      throw new AuthError("invalid_credentials");
+    }
+    if (!(await this.hasher.verify(credential.hash, input.password))) {
+      if (await this.repos.passwords.recordFailure(userId)) await this.lockedNotice(userId);
+      throw new AuthError("invalid_credentials");
+    }
+    await this.repos.passwords.clearFailures(userId);
+    if (this.hasher.needsRehash(credential.hash))
+      await this.repos.passwords.rehash(userId, await this.hasher.hash(input.password));
+    return this.firstStepDone(await this.repos.users.get(userId), false, userAgent, "password");
+  }
+
+  /** "Forgot password": a reset link if the address has an account; the same answer either way. */
+  async sendPasswordReset(email: string, language: { locale?: string; acceptLanguage?: string }) {
+    const normalized = email.trim().toLowerCase();
+    const owner = await this.repos.users.findIdByEmail(normalized);
+    if (!owner) return;
+    const issued = await this.repos.loginTokens.issue(normalized, "reset");
+    if (!issued) return;
+    const { t } = createTranslator(
+      negotiateLocale({
+        userPreference: language.locale ?? null,
+        acceptLanguage: language.acceptLanguage ?? null,
+      }),
+    );
+    await this.mailer.send({
+      to: issued.email,
+      subject: t("email.reset.subject"),
+      text: t("email.reset.body", {
+        url: this.webUrl("auth/reset", issued.token),
+        minutes: LOGIN_LINK_MINUTES,
+      }),
+    });
+  }
+
+  /**
+   * Sets a new password from the emailed link, signs every device out (whoever knew the old one
+   * loses access) and signs this one in, through the passkey step if the account asks for it.
+   */
+  async resetPassword(
+    input: { token: string; password: string },
+    userAgent: string | null,
+  ): Promise<SignInOutcome> {
+    const { email } = await this.repos.loginTokens.consume(input.token, "reset");
+    // Check before using up nothing else: a weak password leaves the link spent, so ask for a
+    // new link (the form checks the rules as the person types, so this is rare).
+    this.checkPassword(input.password, email);
+    const userId = await this.repos.users.findIdByEmail(email);
+    if (!userId) throw new AuthError("invalid");
+    await this.repos.passwords.set(userId, await this.hasher.hash(input.password));
+    await this.repos.sessions.revokeAll(userId, undefined, "password_reset");
+    await this.repos.security.record(userId, "password_reset", {});
+    return this.firstStepDone(await this.repos.users.get(userId), false, userAgent, "password");
+  }
+
+  private webUrl(path: string, token: string): string {
+    const url = new URL(path, this.config.PUBLIC_WEB_URL.replace(/\/?$/, "/"));
+    url.hash = `token=${token}`; // fragment: never sent to servers or written to access logs
+    return url.toString();
+  }
+
+  private async lockedNotice(userId: string): Promise<void> {
+    await this.repos.security.record(userId, "password_locked", {});
+    const user = await this.repos.users.get(userId);
+    if (!user.email) return;
+    try {
+      const settings = await this.repos.settings.get(userId);
+      const { t } = createTranslator(
+        negotiateLocale({ userPreference: settings.locale, acceptLanguage: null }),
+      );
+      await this.mailer.send({
+        to: user.email,
+        subject: t("email.locked.subject"),
+        text: t("email.locked.body", {
+          count: this.config.PASSWORD_MAX_FAILURES,
+          minutes: Math.round(this.config.PASSWORD_LOCK_SECONDS / 60),
+          url: new URL("auth/forgot", this.config.PUBLIC_WEB_URL.replace(/\/?$/, "/")).toString(),
+        }),
+      });
+    } catch {
+      // Best effort, like the sign-in alert.
+    }
   }
 
   async signInWithIdToken(

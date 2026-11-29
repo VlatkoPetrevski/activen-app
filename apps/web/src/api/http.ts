@@ -147,6 +147,32 @@ export class HttpApi implements Api {
         token,
       }),
     );
+  signInWithPassword = async (email: string, password: string) =>
+    this.signedIn(
+      await this.request<SignInResponse | SecondStepDto>("POST", "/v1/auth/password", {
+        email,
+        password,
+      }),
+    );
+  registerWithPassword: Api["registerWithPassword"] = async (input) => {
+    await this.request("POST", "/v1/auth/password/register", input);
+  };
+  confirmRegistration = async (token: string) =>
+    this.signedIn(
+      await this.request<SignInResponse | SecondStepDto>("POST", "/v1/auth/password/confirm", {
+        token,
+      }),
+    );
+  forgotPassword = async (email: string, locale: string) => {
+    await this.request("POST", "/v1/auth/password/forgot", { email, locale });
+  };
+  resetPassword = async (token: string, password: string) =>
+    this.signedIn(
+      await this.request<SignInResponse | SecondStepDto>("POST", "/v1/auth/password/reset", {
+        token,
+        password,
+      }),
+    );
   signInWithIdToken = async (
     provider: "google" | "apple",
     idToken: string,

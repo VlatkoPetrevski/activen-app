@@ -79,6 +79,19 @@ export interface Api {
   /** Restores a session (refresh cookie / demo persona); false when signed out. */
   restoreSession(): Promise<boolean>;
   startEmailSignIn(email: string, locale: string): Promise<void>;
+  /** Email and password (ADR-0010 addendum). Every failure: 401 `invalid_credentials`. */
+  signInWithPassword(email: string, password: string): Promise<SignInResponse | SecondStepDto>;
+  /** Sign-up; the account opens from the emailed link (`confirmRegistration`). */
+  registerWithPassword(input: {
+    email: string;
+    password: string;
+    displayName?: string;
+    coach: boolean;
+    locale: string;
+  }): Promise<void>;
+  confirmRegistration(token: string): Promise<SignInResponse | SecondStepDto>;
+  forgotPassword(email: string, locale: string): Promise<void>;
+  resetPassword(token: string, password: string): Promise<SignInResponse | SecondStepDto>;
   verifyEmailSignIn(token: string): Promise<SignInResponse | SecondStepDto>;
   signInWithIdToken(
     provider: "google" | "apple",

@@ -20,6 +20,10 @@ import {
   IdTokenSignIn,
   LogoutBody,
   PasskeySignIn,
+  PasswordForgot,
+  PasswordRegister,
+  PasswordReset,
+  PasswordSignIn,
   RefreshBody,
   SecondStep,
 } from "@activen/contracts/requests";
@@ -120,6 +124,80 @@ export class AuthController {
       body.client,
       res,
     );
+  }
+
+  @Post("password")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Sign in with email and password (every failure: 401 invalid_credentials)",
+  })
+  @ApiZodBody(PasswordSignIn)
+  async password(
+    @ValidBody(PasswordSignIn) body: z.output<typeof PasswordSignIn>,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.respond(await this.auth.signInWithPassword(body, userAgent(req)), body.client, res);
+  }
+
+  @Post("password/register")
+  @HttpCode(202)
+  @ApiOperation({
+    summary:
+      "Sign up with email and password; the account opens from the emailed link (same answer whether or not the address is taken)",
+  })
+  @ApiZodBody(PasswordRegister)
+  async register(
+    @ValidBody(PasswordRegister) body: z.output<typeof PasswordRegister>,
+    @Headers("accept-language") acceptLanguage?: string,
+  ) {
+    await this.auth.register(body, acceptLanguage);
+    return { status: "sent" };
+  }
+
+  @Post("password/confirm")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Open the account from the emailed sign-up link and sign in" })
+  @ApiZodBody(EmailVerify)
+  async confirm(
+    @ValidBody(EmailVerify) body: z.output<typeof EmailVerify>,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.respond(
+      await this.auth.confirmRegistration(body.token, userAgent(req)),
+      body.client,
+      res,
+    );
+  }
+
+  @Post("password/forgot")
+  @HttpCode(202)
+  @ApiOperation({ summary: "Email a link to set a new password (same answer for any address)" })
+  @ApiZodBody(PasswordForgot)
+  async forgot(
+    @ValidBody(PasswordForgot) body: z.output<typeof PasswordForgot>,
+    @Headers("accept-language") acceptLanguage?: string,
+  ) {
+    await this.auth.sendPasswordReset(body.email, {
+      ...(body.locale ? { locale: body.locale } : {}),
+      ...(acceptLanguage ? { acceptLanguage } : {}),
+    });
+    return { status: "sent" };
+  }
+
+  @Post("password/reset")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Set a new password from the emailed link; signs out every device, signs this one in",
+  })
+  @ApiZodBody(PasswordReset)
+  async reset(
+    @ValidBody(PasswordReset) body: z.output<typeof PasswordReset>,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.respond(await this.auth.resetPassword(body, userAgent(req)), body.client, res);
   }
 
   @Post("passkey/options")

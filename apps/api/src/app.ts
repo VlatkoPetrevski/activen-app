@@ -19,6 +19,7 @@ import { PasskeyService } from "./auth/passkeys.service.js";
 import { SecurityController } from "./auth/security.controller.js";
 import { IdTokenVerifier, remoteIdTokenKeys, type IdTokenKeys } from "./auth/id-token.verifier.js";
 import { LogMailer, SmtpMailer, type Mailer } from "./auth/mailer.js";
+import { Argon2PasswordHasher } from "./auth/password.hasher.js";
 import { TokenService } from "./auth/token.service.js";
 import { BriefingController } from "./briefing/briefing.controller.js";
 import { BriefingReminderWorker } from "./briefing/briefing-reminder.worker.js";
@@ -39,6 +40,7 @@ import {
   POLAR_CLIENT,
   TOKEN_CIPHER,
   WORKOUT_AI,
+  PASSWORD_HASHER,
 } from "./tokens.js";
 import { LocalFileStore, type FileStore } from "./imports/file-store.js";
 import { ImportService } from "./imports/import.service.js";
@@ -142,6 +144,7 @@ export class AppModule {
           provide: MAILER,
           useValue: overrides.mailer ?? mailerFor(config),
         },
+        { provide: PASSWORD_HASHER, useValue: new Argon2PasswordHasher() },
         AuthService,
         PasskeyService,
         AdminBootstrap,

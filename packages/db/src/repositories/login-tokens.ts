@@ -4,7 +4,11 @@ import { AuthError, ValidationError } from "../errors.js";
 import { loginTokens } from "../schema.js";
 import { hashToken, newToken, normalizeEmail } from "./tokens.js";
 
-export type LoginTokenPurpose = "sign_in" | "link";
+/**
+ * `sign_in` magic link, `link` adds email to a signed-in account, `register` confirms the address
+ * of a new password account (payload: the pending account), `reset` sets a new password.
+ */
+export type LoginTokenPurpose = "sign_in" | "link" | "register" | "reset";
 
 export interface LoginTokenPolicy {
   ttlSeconds: number;
@@ -18,6 +22,7 @@ export interface ConsumedLoginToken {
   email: string;
   purpose: LoginTokenPurpose;
   userId: string | null;
+  payload: unknown;
 }
 
 // Pragmatic check; deliverability is what really proves the address.
@@ -37,6 +42,7 @@ export class LoginTokensRepository {
     email: string,
     purpose: LoginTokenPurpose = "sign_in",
     userId: string | null = null,
+    payload: Record<string, unknown> | null = null,
   ): Promise<{ token: string; email: string; expiresAt: Date } | null> {
     const normalized = normalizeEmail(email);
     if (normalized.length > 254 || !EMAIL_RE.test(normalized))
@@ -63,6 +69,7 @@ export class LoginTokensRepository {
         email: normalized,
         purpose,
         userId,
+        payload,
         expiresAt: sql`now() + make_interval(secs => ${this.policy.ttlSeconds})`,
       })
       .returning({ expiresAt: loginTokens.expiresAt });
@@ -87,6 +94,7 @@ export class LoginTokensRepository {
         email: loginTokens.email,
         purpose: loginTokens.purpose,
         userId: loginTokens.userId,
+        payload: loginTokens.payload,
       });
     if (!row) throw new AuthError("invalid");
     return row;

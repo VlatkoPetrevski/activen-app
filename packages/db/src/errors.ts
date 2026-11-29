@@ -24,7 +24,7 @@ export class AccountExistsError extends ConflictError {
   }
 }
 
-export type AuthFailure = "invalid" | "expired" | "revoked" | "reused";
+export type AuthFailure = "invalid" | "expired" | "revoked" | "reused" | "invalid_credentials";
 
 /** A credential (refresh token, magic link) that cannot be used; the API answers 401. */
 export class AuthError extends Error {

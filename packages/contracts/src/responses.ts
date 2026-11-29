@@ -53,6 +53,8 @@ export interface ProvidersDto {
   google: boolean;
   apple: boolean;
   email: boolean;
+  /** Email and password sign-in and sign-up. */
+  password: boolean;
 }
 
 export interface TokenResponse {

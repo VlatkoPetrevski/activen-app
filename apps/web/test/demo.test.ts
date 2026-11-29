@@ -98,7 +98,20 @@ describe("DemoApi as athlete", () => {
     await expect(api.verifyEmailLink("t")).rejects.toMatchObject({ status: 501 });
     expect(await api.addRole("coach")).toEqual(["athlete", "coach"]);
     expect(await api.removeRole("coach")).toEqual(["athlete"]);
-    expect(await api.providers()).toEqual({ google: false, apple: false, email: false });
+    expect(await api.providers()).toEqual({
+      google: false,
+      apple: false,
+      email: false,
+      password: true,
+    });
+    // The page opens the sample persona itself; nothing is sent or confirmed in the demo.
+    await expect(api.signInWithPassword("a@b.c", "x")).rejects.toMatchObject({ status: 501 });
+    await expect(api.confirmRegistration("t")).rejects.toMatchObject({ status: 501 });
+    await expect(api.resetPassword("t", "x")).rejects.toMatchObject({ status: 501 });
+    await expect(
+      api.registerWithPassword({ email: "a@b.c", password: "x", coach: false, locale: "mk" }),
+    ).resolves.toBeUndefined();
+    await expect(api.forgotPassword("a@b.c", "mk")).resolves.toBeUndefined();
     await api.deleteAccount();
     await expect(api.me()).rejects.toMatchObject({ status: 401 });
   });
