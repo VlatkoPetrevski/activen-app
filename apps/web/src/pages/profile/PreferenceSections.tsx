@@ -23,6 +23,7 @@ export function PreferenceSections() {
     <>
       <Section
         title={t("profile.language")}
+        help="language"
         info={`${locale.toUpperCase()} · ${t(`profile.units.${settings.unitSystem}`)}`}
       >
         <div className="form-grid">
@@ -47,6 +48,7 @@ export function PreferenceSections() {
       </Section>
       <Section
         title={t("profile.planning")}
+        help="planning"
         info={t(settings.workoutSuggestions ? "profile.suggestions.on" : "profile.suggestions.off")}
       >
         <label className="check">
@@ -62,6 +64,7 @@ export function PreferenceSections() {
       </Section>
       <Section
         title={t("profile.notifications")}
+        help="notifications"
         info={
           settings.briefingReminder.enabled
             ? t("profile.briefing.on", { time: settings.briefingReminder.time })

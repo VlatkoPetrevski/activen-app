@@ -200,6 +200,7 @@ export function WeekStatsSegment({
   return (
     <Segment
       label={title}
+      help={{ topic: "week", title: title }}
       summary={
         <span className="seg-line">
           <strong>{title}</strong>

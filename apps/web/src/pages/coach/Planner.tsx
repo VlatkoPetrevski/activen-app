@@ -19,6 +19,7 @@ import { Icon } from "../../ui/Icon.js";
 import { Empty, QueryView } from "../../ui/States.js";
 import { useCoachAthletes } from "./hooks.js";
 import { TargetGoalCard, TargetPaces } from "../../training/TargetGoal.js";
+import { HelpHeading } from "../../ui/HelpHeading.js";
 
 /** Plan vs. done for one athlete: week on the left, month and week totals on the right. */
 function AthletePlanner({ target, today }: { target: PlanTarget; today: LocalDate }) {
@@ -192,7 +193,7 @@ export function CoachPlanner() {
   return (
     <div className="stack-l">
       <div className="row-between wrap">
-        <h1>{t("nav.planner")}</h1>
+        <HelpHeading level={1} topic="coachPlanner" title={t("nav.planner")} />
         {active.length > 0 && (
           <select
             className="input"

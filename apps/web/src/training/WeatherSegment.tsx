@@ -290,6 +290,7 @@ export function WeatherSegment({ timeZone }: { timeZone: string }) {
   return (
     <Segment
       label={`${condition}, ${f.temperature(w.current.temperature)}`}
+      help={{ topic: "weather", title: t("weather.title") }}
       srTitle={condition}
       summary={
         <span className="weather-row">

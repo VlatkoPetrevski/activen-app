@@ -249,6 +249,7 @@ export const uiEn = {
   "weather.condition.rain": "Rain",
   "weather.condition.snow": "Snow",
   "weather.condition.thunderstorm": "Thunderstorms",
+  "weather.title": "Weather",
   "weather.aqi": "Air",
   "weather.aqi.good": "good",
   "weather.aqi.fair": "fair",

@@ -188,7 +188,7 @@ export function PlanImport({
   );
 
   return (
-    <Dialog open={open} wide title={t("planImport.title")} onClose={close}>
+    <Dialog open={open} wide title={t("planImport.title")} help="planImport" onClose={close}>
       {rows === null ? (
         <Tabs
           label={t("planImport.how")}

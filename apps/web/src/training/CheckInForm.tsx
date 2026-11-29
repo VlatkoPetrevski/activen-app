@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { FeedbackInput } from "../api/api.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { Icon } from "../ui/Icon.js";
+import { HelpHeading } from "../ui/HelpHeading.js";
 
 const FEEL_EMOJI = ["😫", "😕", "🙂", "😊", "🤩"] as const;
 
@@ -72,7 +73,7 @@ export function CheckInForm({
       >
         <span className="segment-summary">
           <span className="row-between">
-            <h2>{title}</h2>
+            <HelpHeading topic="checkin" title={title} />
             {state === "saved" ? (
               <span className="chip good">{t("checkin.done")}</span>
             ) : (

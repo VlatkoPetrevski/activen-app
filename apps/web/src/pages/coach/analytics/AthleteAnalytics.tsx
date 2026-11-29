@@ -21,6 +21,7 @@ import { Icon, SportIcon } from "../../../ui/Icon.js";
 import { Segment } from "../../../ui/Segment.js";
 import { Empty, QueryView } from "../../../ui/States.js";
 import { Header, pct } from "./shared.js";
+import { HelpHeading } from "../../../ui/HelpHeading.js";
 
 function ActivityList({ athleteId, activities }: { athleteId: string; activities: ActivityDto[] }) {
   const { t, f } = useI18n();
@@ -181,6 +182,7 @@ export function CoachAthleteAnalytics() {
               <div className="segments">
                 <Segment
                   label={t("analytics.weekly")}
+                  help={{ topic: "aaWeekly", title: t("analytics.weekly") }}
                   summary={
                     <span className="seg-line">
                       <strong>{t("analytics.weekly")}</strong>
@@ -196,6 +198,7 @@ export function CoachAthleteAnalytics() {
                 </Segment>
                 <Segment
                   label={t("analytics.fitness")}
+                  help={{ topic: "aaFitness", title: t("analytics.fitness") }}
                   summary={
                     <span className="seg-line">
                       <strong>{t("analytics.fitness")}</strong>
@@ -208,6 +211,7 @@ export function CoachAthleteAnalytics() {
                 </Segment>
                 <Segment
                   label={t("analytics.effortTitle")}
+                  help={{ topic: "aaEffort", title: t("analytics.effortTitle") }}
                   summary={
                     <span className="seg-line">
                       <strong>{t("analytics.effortTitle")}</strong>
@@ -224,6 +228,7 @@ export function CoachAthleteAnalytics() {
                 </Segment>
                 <Segment
                   label={t("analytics.sports")}
+                  help={{ topic: "aaSports", title: t("analytics.sports") }}
                   summary={
                     <span className="seg-line">
                       <strong>{t("analytics.sports")}</strong>
@@ -249,6 +254,7 @@ export function CoachAthleteAnalytics() {
                 </Segment>
                 <Segment
                   label={t("analytics.wellness")}
+                  help={{ topic: "aaWellness", title: t("analytics.wellness") }}
                   summary={
                     <span className="seg-line">
                       <strong>{t("analytics.wellness")}</strong>
@@ -295,7 +301,7 @@ export function CoachAthleteAnalytics() {
 
             {s.activitiesVisible && (
               <section className="card stack">
-                <h2>{t("analytics.activities")}</h2>
+                <HelpHeading topic="aaActivities" title={t("analytics.activities")} />
                 <ActivityList athleteId={athleteId} activities={a.activities} />
               </section>
             )}

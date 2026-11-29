@@ -15,6 +15,7 @@ import { Empty, QueryView } from "../../ui/States.js";
 import { ConsentInfo } from "../../training/ConsentInfo.js";
 import { useIsMobile } from "../../lib/useIsMobile.js";
 import { useCoachAthletes } from "./hooks.js";
+import { HelpHeading } from "../../ui/HelpHeading.js";
 
 export function signalText(t: T, f: Formatter, s: CoachSignal): string {
   switch (s.code) {
@@ -277,7 +278,7 @@ export function CoachDashboard() {
           return (
             <>
               <section className="stack">
-                <h2>{t("coachApp.attention")}</h2>
+                <HelpHeading topic="coachAttention" title={t("coachApp.attention")} />
                 {attention.length === 0 ? (
                   <div className="alert success">{t("coachApp.allGood")}</div>
                 ) : (

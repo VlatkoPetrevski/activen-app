@@ -151,7 +151,7 @@ export function HrZonesSection({ editor }: { editor: SettingsEditor }) {
           : t("hrZone.origin.default", { max: data.maxHeartRate ?? "—" });
 
   return (
-    <Section title={t("profile.hrZones")} info={origin}>
+    <Section title={t("profile.hrZones")} info={origin} help="hrZones">
       <div className="stack-l">
         <div className="chips" role="group" aria-label={t("profile.hrZones")}>
           <button

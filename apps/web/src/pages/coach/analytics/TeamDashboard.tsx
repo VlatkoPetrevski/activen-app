@@ -18,6 +18,7 @@ import {
 } from "../../../ui/charts.js";
 import { Icon } from "../../../ui/Icon.js";
 import { QueryView } from "../../../ui/States.js";
+import { HelpHeading } from "../../../ui/HelpHeading.js";
 
 const LOAD_COLORS = {
   low: "var(--zone-2)",
@@ -264,7 +265,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
       </div>
 
       <div className="dash-grid">
-        <ChartCard title={t("team.insights")} subtitle={t("team.insights.hint")} className="span-7">
+        <ChartCard
+          title={t("team.insights")}
+          help="teamInsights"
+          subtitle={t("team.insights.hint")}
+          className="span-7"
+        >
           {data.insights.length === 0 ? (
             <p className="small muted">{t("team.insights.none")}</p>
           ) : (
@@ -278,7 +284,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
             </ul>
           )}
         </ChartCard>
-        <ChartCard title={t("team.races")} subtitle={t("team.races.hint")} className="span-5">
+        <ChartCard
+          title={t("team.races")}
+          help="teamRaces"
+          subtitle={t("team.races.hint")}
+          className="span-5"
+        >
           {data.races.length === 0 ? (
             <p className="small muted">{t("team.races.none")}</p>
           ) : (
@@ -308,6 +319,7 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
 
         <ChartCard
           title={t("team.volume")}
+          help="teamVolume"
           subtitle={t("team.volume.hint", { unit: f.distanceUnit })}
           className="span-7"
         >
@@ -325,7 +337,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
             ]}
           />
         </ChartCard>
-        <ChartCard title={t("team.plan")} subtitle={t("team.plan.hint")} className="span-5">
+        <ChartCard
+          title={t("team.plan")}
+          help="teamPlan"
+          subtitle={t("team.plan.hint")}
+          className="span-5"
+        >
           <Columns
             categories={weeks}
             label={t("team.plan")}
@@ -347,7 +364,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
           />
         </ChartCard>
 
-        <ChartCard title={t("team.sport")} subtitle={t("team.last28")} className="span-4">
+        <ChartCard
+          title={t("team.sport")}
+          help="teamSport"
+          subtitle={t("team.last28")}
+          className="span-4"
+        >
           <Donut
             label={t("team.sport")}
             format={(s) => f.totalTime(s)}
@@ -377,6 +399,7 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
         </ChartCard>
         <ChartCard
           title={t("team.intensity")}
+          help="teamIntensity"
           subtitle={t("team.intensity.hint")}
           className="span-4"
         >
@@ -391,7 +414,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
             }))}
           />
         </ChartCard>
-        <ChartCard title={t("team.load")} subtitle={t("team.load.hint")} className="span-4">
+        <ChartCard
+          title={t("team.load")}
+          help="teamLoad"
+          subtitle={t("team.load.hint")}
+          className="span-4"
+        >
           <Donut
             label={t("team.load")}
             centerLabel={t("team.athletes")}
@@ -404,7 +432,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
           />
         </ChartCard>
 
-        <ChartCard title={t("team.form")} subtitle={t("team.form.hint")} className="span-5">
+        <ChartCard
+          title={t("team.form")}
+          help="teamForm"
+          subtitle={t("team.form.hint")}
+          className="span-5"
+        >
           <Donut
             label={t("team.form")}
             centerLabel={t("team.athletes")}
@@ -418,7 +451,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
             )}
           />
         </ChartCard>
-        <ChartCard title={t("team.rhythm")} subtitle={t("team.rhythm.hint")} className="span-7">
+        <ChartCard
+          title={t("team.rhythm")}
+          help="teamRhythm"
+          subtitle={t("team.rhythm.hint")}
+          className="span-7"
+        >
           <Heatmap
             label={t("team.rhythm")}
             rows={days}
@@ -429,7 +467,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
           />
         </ChartCard>
 
-        <ChartCard title={t("team.compliance")} subtitle={t("team.last28")} className="span-5">
+        <ChartCard
+          title={t("team.compliance")}
+          help="teamCompliance"
+          subtitle={t("team.last28")}
+          className="span-5"
+        >
           <BarList
             label={t("team.compliance")}
             max={100}
@@ -446,7 +489,12 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
               }))}
           />
         </ChartCard>
-        <ChartCard title={t("team.leaders")} subtitle={t("team.leaders.hint")} className="span-7">
+        <ChartCard
+          title={t("team.leaders")}
+          help="teamLeaders"
+          subtitle={t("team.leaders.hint")}
+          className="span-7"
+        >
           <BarList
             label={t("team.leaders")}
             color={SERIES[0]}
@@ -464,7 +512,7 @@ export function TeamDashboard({ data }: { data: TeamInsightsDto }) {
       </div>
 
       <section className="stack">
-        <h2 className="section-title">{t("team.table.title")}</h2>
+        <HelpHeading className="section-title" topic="teamTable" title={t("team.table.title")} />
         <section className="card">
           <AthletesTable rows={data.rows} />
         </section>

@@ -18,6 +18,7 @@ import { Empty, QueryView } from "../../../ui/States.js";
 import { Tabs } from "../../../ui/Tabs.js";
 import { TeamDashboardSection } from "./TeamDashboard.js";
 import { pct } from "./shared.js";
+import { HelpHeading } from "../../../ui/HelpHeading.js";
 
 /** Coach analytics overview: the whole team, attention first. */
 /** One athlete in the overview: the essentials in a row, the reasons on expand. */
@@ -198,7 +199,7 @@ export function CoachAnalytics() {
   return (
     <div className="stack-l">
       <div>
-        <h1>{t("nav.analytics")}</h1>
+        <HelpHeading level={1} topic="athleteOverview" title={t("nav.analytics")} />
         <p className="muted">{t("analytics.subtitle")}</p>
       </div>
       <Tabs

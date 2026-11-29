@@ -115,7 +115,7 @@ describe("athlete app (demo)", () => {
     expect(screen.getByRole("img", { name: "Рута" })).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Оценка" }));
     expect(await screen.findByRole("heading", { name: "Како помина?" })).toBeInTheDocument();
-    const checkin = screen.getByRole("button", { name: /Како помина\?/ }).closest("form")!;
+    const checkin = screen.getByRole("heading", { name: "Како помина?" }).closest("form")!;
     await user.click(within(checkin).getByRole("button", { name: "5" }));
     await user.click(within(checkin).getByRole("button", { name: /Силно/ }));
     await user.type(within(checkin).getByLabelText("Коментар за тренерот"), "Добро");

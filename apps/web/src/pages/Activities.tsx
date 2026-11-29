@@ -36,6 +36,8 @@ import { Dialog } from "../ui/Dialog.js";
 import { Icon, SportIcon } from "../ui/Icon.js";
 import { Pager } from "../ui/Pager.js";
 import { Empty, QueryView } from "../ui/States.js";
+import { HelpHeading } from "../ui/HelpHeading.js";
+import { InfoButton } from "../ui/InfoButton.js";
 
 const GROUPS: (ActivityGroup | "all")[] = [
   "all",
@@ -209,7 +211,7 @@ export function ActivitiesPage() {
     >
       <div className="stack" style={{ gap: 4 }}>
         <div className="row-between wrap">
-          <h1>{t("nav.activities")}</h1>
+          <HelpHeading level={1} topic="activities" title={t("nav.activities")} />
           <div className="row">
             <button
               type="button"
@@ -253,6 +255,7 @@ export function ActivitiesPage() {
             </span>
             <span className="tiny muted">{t("import.formats")}</span>
           </span>
+          <InfoButton topic="import" title={t("import.title")} />
           <ImportButton
             busy={busy}
             label={t("import.choose")}

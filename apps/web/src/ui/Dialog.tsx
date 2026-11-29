@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useI18n } from "../i18n/I18nContext.js";
+import type { HelpTopic } from "../help/topics.js";
 import { Icon } from "./Icon.js";
+import { InfoButton } from "./InfoButton.js";
 
 /** Modal sheet (native <dialog>: focus trap, Esc to close, inert background). */
 export function Dialog({
@@ -9,6 +11,7 @@ export function Dialog({
   onClose,
   children,
   wide = false,
+  help,
 }: {
   open: boolean;
   title: string;
@@ -16,6 +19,8 @@ export function Dialog({
   wide?: boolean;
   onClose(): void;
   children: ReactNode;
+  /** What the "i" beside the title explains. */
+  help?: HelpTopic;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { t } = useI18n();
@@ -46,7 +51,10 @@ export function Dialog({
       {open && (
         <>
           <div className="sheet-head">
-            <h2>{title}</h2>
+            <div className="help-heading">
+              <h2>{title}</h2>
+              {help && <InfoButton topic={help} title={title} />}
+            </div>
             <button
               type="button"
               className="icon-btn"

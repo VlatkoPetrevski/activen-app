@@ -1,3 +1,4 @@
+import { helpEn } from "./help-en.js";
 import { uiEn } from "./ui-en.js";
 /**
  * English messages — the source catalog: it defines the set of keys. Garmin terms keep Garmin's
@@ -218,6 +219,7 @@ export const en = {
   "disclaimer.nutrition":
     "Recommendations are informational only and not medical advice. You are responsible for your choices.",
   ...uiEn,
+  ...helpEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

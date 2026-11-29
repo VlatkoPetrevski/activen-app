@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import type { GoalInput } from "../api/api.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { Icon } from "../ui/Icon.js";
+import { HelpHeading } from "../ui/HelpHeading.js";
 
 const PACE_ORDER = ["M", "HM", "T", "10K", "5K", "I", "R"] as const;
 const RACE_ORDER = ["5k", "10k", "half", "marathon"] as const;
@@ -84,9 +85,7 @@ export function GoalCard({
   return (
     <section className="card stack goal-card" aria-labelledby={`${id}-title`}>
       <div className="row-between">
-        <h2 id={`${id}-title`} className="eyebrow" style={{ margin: 0 }}>
-          {t("goal.title")}
-        </h2>
+        <HelpHeading id={`${id}-title`} className="eyebrow" topic="goal" title={t("goal.title")} />
         {!editing && (
           <button type="button" className="btn btn-ghost btn-small" onClick={open}>
             <Icon name="edit" size={14} /> {goal ? t("goal.edit") : t("goal.set")}

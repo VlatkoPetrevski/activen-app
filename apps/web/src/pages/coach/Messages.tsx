@@ -9,6 +9,7 @@ import { Empty, QueryView } from "../../ui/States.js";
 import { useIsMobile } from "../../lib/useIsMobile.js";
 import { CoachThread } from "./CoachThread.js";
 import { useCoachAthletes } from "./hooks.js";
+import { HelpHeading } from "../../ui/HelpHeading.js";
 
 /** "Оваа недела: 2/5 тренинзи · 16/70 km" — what the coach needs before replying. */
 function WeekProgress({ row }: { row: CoachAthleteDto }) {
@@ -40,7 +41,7 @@ export function CoachMessages() {
           <Icon name="chevronLeft" size={16} /> {t("nav.messages")}
         </button>
       ) : (
-        <h1>{t("nav.messages")}</h1>
+        <HelpHeading level={1} topic="messages" title={t("nav.messages")} />
       )}
       <QueryView query={query}>
         {(rows) => {

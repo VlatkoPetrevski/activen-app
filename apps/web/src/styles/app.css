@@ -3974,3 +3974,119 @@ div.import-report {
   display: grid;
   gap: 2px;
 }
+
+/* --- Info button: a discreet "i" that explains a section (ui/InfoButton.tsx) --- */
+.segment-headrow {
+  display: flex;
+  align-items: center;
+}
+.segment-headrow .segment-head {
+  flex: 1;
+  min-width: 0;
+}
+.segment-headrow > .info-btn {
+  margin-right: 8px;
+}
+.chart-title-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.info-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0.75;
+}
+.info-btn:hover,
+.info-btn[aria-expanded="true"] {
+  opacity: 1;
+  color: var(--text);
+  background: var(--bg-sunken);
+}
+.info-btn:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.info-pop {
+  position: fixed;
+  z-index: 60;
+  width: min(340px, calc(100vw - 16px));
+  max-height: min(70vh, 520px);
+  overflow: auto;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 28px rgba(40, 25, 10, 0.18);
+}
+.info-pop:focus {
+  outline: none;
+}
+.info-pop p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.info-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.info-pop-head .icon-btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+}
+.info-terms {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+.info-term {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 8px;
+}
+.info-term dt {
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.info-term dd {
+  margin: 0;
+  color: var(--text-2);
+}
+@media (max-width: 560px) {
+  .info-pop {
+    left: 8px !important;
+    right: 8px;
+    top: auto !important;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: auto;
+  }
+}
+.help-heading {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.help-heading > h1,
+.help-heading > h2,
+.help-heading > h3 {
+  margin: 0;
+}

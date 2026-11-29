@@ -7,6 +7,8 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n/I18nContext.js";
+import type { HelpTopic } from "../help/topics.js";
+import { InfoButton } from "./InfoButton.js";
 
 export const SERIES = Array.from({ length: 8 }, (_, i) => `var(--series-${i + 1})`);
 /** Categorical slot i (fixed order, wraps only past 8 — fold to "other" before that). */
@@ -96,8 +98,11 @@ export function ChartCard({
   children,
   className = "",
   action,
+  help,
 }: {
   title: string;
+  /** What the "i" beside the title explains. */
+  help?: HelpTopic;
   subtitle?: string;
   children: ReactNode;
   className?: string;
@@ -108,9 +113,12 @@ export function ChartCard({
     <section className={`card chart-card ${className}`} aria-labelledby={id}>
       <div className="chart-head">
         <div>
-          <h2 id={id} className="chart-title">
-            {title}
-          </h2>
+          <div className="chart-title-row">
+            <h2 id={id} className="chart-title">
+              {title}
+            </h2>
+            {help && <InfoButton topic={help} title={title} />}
+          </div>
           {subtitle && <p className="tiny muted">{subtitle}</p>}
         </div>
         {action}

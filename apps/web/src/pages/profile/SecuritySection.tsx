@@ -153,7 +153,7 @@ export function SecuritySection() {
     : undefined;
 
   return (
-    <Section title={t("security.title")} info={info}>
+    <Section title={t("security.title")} info={info} help="security">
       <QueryView query={query}>
         {(s) => (
           <>

@@ -119,6 +119,7 @@ export function ReadinessSegment({
   return (
     <Segment
       label={`${t("trainingReadiness.title")}: ${score}, ${levelText}`}
+      help={{ topic: "readiness", title: t("trainingReadiness.title") }}
       srTitle={t("trainingReadiness.title")}
       summary={
         <span className="stats-row">

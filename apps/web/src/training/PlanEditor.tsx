@@ -16,6 +16,7 @@ import { Dialog } from "../ui/Dialog.js";
 import { PLAN_SPORTS, sportLabel } from "./labels.js";
 import { usePaces } from "./PacesContext.js";
 import { WorkoutSummary } from "./WorkoutSummary.js";
+import { InfoButton } from "../ui/InfoButton.js";
 
 interface Draft {
   calendarDate: LocalDate;
@@ -289,7 +290,10 @@ export function PlanEditor({
                 aria-label={t("workout.summary")}
               >
                 <div className="row-between">
-                  <span className="label">{t("workout.summary")}</span>
+                  <span className="help-heading">
+                    <span className="label">{t("workout.summary")}</span>
+                    <InfoButton topic="workout" title={t("workout.summary")} />
+                  </span>
                   <span className="row" style={{ gap: 6 }}>
                     {structuring === "busy" && (
                       <span className="small muted">{t("workout.structurizing")}</span>

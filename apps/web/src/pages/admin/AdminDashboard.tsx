@@ -13,6 +13,7 @@ import { Icon } from "../../ui/Icon.js";
 import { QueryView } from "../../ui/States.js";
 import { useState } from "react";
 import { Tabs } from "../../ui/Tabs.js";
+import { HelpHeading } from "../../ui/HelpHeading.js";
 
 const weekLabel = (d: string) => `${Number(d.slice(8))}.${Number(d.slice(5, 7))}`;
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -148,7 +149,12 @@ function Overview({ d }: { d: AdminOverviewDto }) {
         />
       </div>
       <div className="dash-grid">
-        <ChartCard title={t("admin.growth")} subtitle={t("admin.growth.hint")} className="span-6">
+        <ChartCard
+          title={t("admin.growth")}
+          help="adminGrowth"
+          subtitle={t("admin.growth.hint")}
+          className="span-6"
+        >
           <Line
             categories={weeks}
             label={t("admin.growth")}
@@ -158,7 +164,12 @@ function Overview({ d }: { d: AdminOverviewDto }) {
             ]}
           />
         </ChartCard>
-        <ChartCard title={t("admin.active")} subtitle={t("admin.active.hint")} className="span-6">
+        <ChartCard
+          title={t("admin.active")}
+          help="adminActive"
+          subtitle={t("admin.active.hint")}
+          className="span-6"
+        >
           <Line
             categories={weeks}
             label={t("admin.active")}
@@ -173,7 +184,12 @@ function Overview({ d }: { d: AdminOverviewDto }) {
             ]}
           />
         </ChartCard>
-        <ChartCard title={t("admin.signups")} subtitle={t("admin.signups.hint")} className="span-7">
+        <ChartCard
+          title={t("admin.signups")}
+          help="adminSignups"
+          subtitle={t("admin.signups.hint")}
+          className="span-7"
+        >
           <Columns
             categories={weeks}
             stacked
@@ -194,7 +210,12 @@ function Overview({ d }: { d: AdminOverviewDto }) {
             ]}
           />
         </ChartCard>
-        <ChartCard title={t("admin.health")} subtitle={t("admin.health.hint")} className="span-5">
+        <ChartCard
+          title={t("admin.health")}
+          help="adminHealth"
+          subtitle={t("admin.health.hint")}
+          className="span-5"
+        >
           <BarList
             label={t("admin.health")}
             rows={d.sync.events7.map((e) => ({
@@ -226,7 +247,12 @@ function Users({ d }: { d: AdminOverviewDto }) {
   return (
     <div className="stack-l">
       <div className="dash-grid">
-        <ChartCard title={t("admin.cohorts")} subtitle={t("admin.cohorts.hint")} className="span-7">
+        <ChartCard
+          title={t("admin.cohorts")}
+          help="adminCohorts"
+          subtitle={t("admin.cohorts.hint")}
+          className="span-7"
+        >
           <div className="team-table-wrap">
             <table className="team-table cohort-table">
               <caption className="sr-only">{t("admin.cohorts")}</caption>
@@ -260,7 +286,7 @@ function Users({ d }: { d: AdminOverviewDto }) {
             </table>
           </div>
         </ChartCard>
-        <ChartCard title={t("admin.roles")} className="span-5">
+        <ChartCard title={t("admin.roles")} help="adminRoles" className="span-5">
           <Donut
             label={t("admin.roles")}
             format={(v) => int(f, v)}
@@ -284,6 +310,7 @@ function Users({ d }: { d: AdminOverviewDto }) {
         </ChartCard>
         <ChartCard
           title={t("admin.providers")}
+          help="adminProviders"
           subtitle={t("admin.providers.hint")}
           className="span-4"
         >
@@ -298,7 +325,7 @@ function Users({ d }: { d: AdminOverviewDto }) {
             }))}
           />
         </ChartCard>
-        <ChartCard title={t("admin.locales")} className="span-4">
+        <ChartCard title={t("admin.locales")} help="adminLocales" className="span-4">
           <Donut
             label={t("admin.locales")}
             format={(v) => int(f, v)}
@@ -312,6 +339,7 @@ function Users({ d }: { d: AdminOverviewDto }) {
         </ChartCard>
         <ChartCard
           title={t("admin.engagement")}
+          help="adminEngagement"
           subtitle={t("admin.engagement.hint")}
           className="span-4"
         >
@@ -359,7 +387,7 @@ function Regions({ d }: { d: AdminOverviewDto }) {
   const { t, f, locale } = useI18n();
   return (
     <div className="dash-grid">
-      <ChartCard title={t("admin.continents")} className="span-5">
+      <ChartCard title={t("admin.continents")} help="adminRegions" className="span-5">
         <Donut
           label={t("admin.continents")}
           format={(v) => int(f, v)}
@@ -373,6 +401,7 @@ function Regions({ d }: { d: AdminOverviewDto }) {
       </ChartCard>
       <ChartCard
         title={t("admin.countries")}
+        help="adminRegions"
         subtitle={t("admin.countries.hint")}
         className="span-7"
       >
@@ -463,6 +492,7 @@ function Coaches({ d }: { d: AdminOverviewDto }) {
       <div className="dash-grid">
         <ChartCard
           title={t("admin.coach.distribution")}
+          help="adminCoaches"
           subtitle={t("admin.coach.distributionHint")}
           className="span-6"
         >
@@ -482,6 +512,7 @@ function Coaches({ d }: { d: AdminOverviewDto }) {
         </ChartCard>
         <ChartCard
           title={t("admin.coach.top")}
+          help="adminCoaches"
           subtitle={t("admin.coach.topHint")}
           className="span-6"
         >
@@ -535,6 +566,7 @@ function Activity({ d }: { d: AdminOverviewDto }) {
       <div className="dash-grid">
         <ChartCard
           title={t("admin.act.weekly")}
+          help="adminActivity"
           subtitle={t("admin.act.weeklyHint")}
           className="span-7"
         >
@@ -552,7 +584,12 @@ function Activity({ d }: { d: AdminOverviewDto }) {
             ]}
           />
         </ChartCard>
-        <ChartCard title={t("admin.act.sports")} subtitle={t("admin.last30")} className="span-5">
+        <ChartCard
+          title={t("admin.act.sports")}
+          help="adminActivity"
+          subtitle={t("admin.last30")}
+          className="span-5"
+        >
           <Donut
             label={t("admin.act.sports")}
             format={(s) => t("charts.hours", { hours: f.number(s / 3600, 0) })}
@@ -564,7 +601,12 @@ function Activity({ d }: { d: AdminOverviewDto }) {
             }))}
           />
         </ChartCard>
-        <ChartCard title={t("admin.sources")} subtitle={t("admin.sources.hint")} className="span-6">
+        <ChartCard
+          title={t("admin.sources")}
+          help="adminSources"
+          subtitle={t("admin.sources.hint")}
+          className="span-6"
+        >
           <Donut
             label={t("admin.sources")}
             format={(v) => int(f, v)}
@@ -581,6 +623,7 @@ function Activity({ d }: { d: AdminOverviewDto }) {
         </ChartCard>
         <ChartCard
           title={t("admin.connections")}
+          help="adminHealth"
           subtitle={t("admin.connections.hint")}
           className="span-6"
         >
@@ -675,7 +718,7 @@ export function AdminDashboard() {
   return (
     <div className="stack-l">
       <div>
-        <h1>{t("admin.title")}</h1>
+        <HelpHeading level={1} topic="admin" title={t("admin.title")} />
         <p className="muted">{t("admin.subtitle")}</p>
       </div>
       {needsStepUp(query.error) ? (

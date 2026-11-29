@@ -19,6 +19,7 @@ import { BriefingCard, hasDeviceNight } from "../training/BriefingCard.js";
 import { ReadinessSegment } from "../training/ReadinessSegment.js";
 import { WeatherSegment } from "../training/WeatherSegment.js";
 import { StructureLine } from "../training/WorkoutSteps.js";
+import { HelpHeading } from "../ui/HelpHeading.js";
 
 function greetingKey(now: Date): MessageKey {
   const h = now.getHours();
@@ -164,7 +165,7 @@ export function TodayPage() {
               <div className="today-day stack-l">
                 <section className="card stack">
                   <div className="card-title" style={{ marginBottom: 0 }}>
-                    <h2>{t("today.planToday")}</h2>
+                    <HelpHeading topic="plan" title={t("today.planToday")} />
                     <Link to="/plan" className="btn btn-ghost btn-small">
                       {t("nav.plan")} <Icon name="chevronRight" size={16} />
                     </Link>
@@ -185,7 +186,7 @@ export function TodayPage() {
 
                 <section className="card stack">
                   <div className="row-between">
-                    <h2>{t("today.week")}</h2>
+                    <HelpHeading topic="week" title={t("today.week")} />
                     <span className="small muted num">
                       {t("today.weekProgress", {
                         done: done.length,

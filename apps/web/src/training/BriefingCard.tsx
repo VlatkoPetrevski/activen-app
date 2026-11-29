@@ -6,6 +6,7 @@ import { useI18n } from "../i18n/I18nContext.js";
 import { Icon } from "../ui/Icon.js";
 import { MorningInputForm } from "./MorningInputForm.js";
 import { readinessColor } from "./ReadinessSegment.js";
+import { InfoButton } from "../ui/InfoButton.js";
 
 const VERDICT_TONE: Record<BriefingVerdict, "good" | "teal" | "warn" | "bad"> = {
   as_planned: "good",
@@ -61,7 +62,10 @@ export function BriefingCard({
   return (
     <section className={`card stack briefing tone-${tone}`} aria-label={t("briefing.title")}>
       <div className="row-between wrap">
-        <span className="eyebrow">{title ?? t("briefing.title")}</span>
+        <span className="help-heading">
+          <span className="eyebrow">{title ?? t("briefing.title")}</span>
+          <InfoButton topic="briefing" title={title ?? t("briefing.title")} />
+        </span>
         {readiness.score !== null && readiness.level && (
           <span className="chip num" style={{ color: readinessColor(readiness.score) }}>
             {t("briefing.readiness", {

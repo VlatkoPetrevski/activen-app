@@ -6,6 +6,7 @@ import { todayIn } from "../lib/dates.js";
 import { PlanWeek } from "../training/PlanWeek.js";
 import { selfTarget } from "../training/target.js";
 import { TargetGoalCard } from "../training/TargetGoal.js";
+import { HelpHeading } from "../ui/HelpHeading.js";
 
 export function PlanPage() {
   const api = useApi();
@@ -14,7 +15,7 @@ export function PlanPage() {
   const target = useMemo(() => selfTarget(api), [api]);
   return (
     <div className="stack-l">
-      <h1>{t("nav.plan")}</h1>
+      <HelpHeading level={1} topic="plan" title={t("nav.plan")} />
       <TargetGoalCard
         target={target}
         today={todayIn(me.settings.timeZone)}

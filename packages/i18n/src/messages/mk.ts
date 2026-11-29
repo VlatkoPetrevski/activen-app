@@ -1,3 +1,4 @@
+import { helpMk } from "./help-mk.js";
 import type { MessageKey } from "./en.js";
 import { uiMk } from "./ui-mk.js";
 
@@ -220,4 +221,5 @@ export const mk: Readonly<Record<MessageKey, string>> = {
   "disclaimer.nutrition":
     "Препораките се само информативни и не се медицински совет. Одговорноста за изборот е твоја.",
   ...uiMk,
+  ...helpMk,
 };

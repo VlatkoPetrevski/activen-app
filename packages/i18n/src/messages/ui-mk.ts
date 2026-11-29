@@ -256,6 +256,7 @@ export const uiMk: Readonly<Record<keyof typeof uiEn, string>> = {
   "weather.condition.rain": "Дожд",
   "weather.condition.snow": "Снег",
   "weather.condition.thunderstorm": "Грмотевици",
+  "weather.title": "Временска прогноза",
   "weather.aqi": "Воздух",
   "weather.aqi.good": "добар",
   "weather.aqi.fair": "прифатлив",

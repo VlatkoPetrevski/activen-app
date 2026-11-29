@@ -53,7 +53,7 @@ export function ProfilePage() {
         </button>
       </div>
 
-      <Section title={t("profile.name")} info={me.user.displayName}>
+      <Section title={t("profile.name")} help="profileName" info={me.user.displayName}>
         <form className="row" onSubmit={saveName}>
           <label className="sr-only" htmlFor="display-name">
             {t("profile.name")}
@@ -78,7 +78,7 @@ export function ProfilePage() {
 
       <PreferenceSections />
 
-      <Section title={t("profile.roles")}>
+      <Section title={t("profile.roles")} help="roles">
         <label className="check">
           <input
             type="checkbox"
@@ -91,7 +91,7 @@ export function ProfilePage() {
         </label>
       </Section>
 
-      <Section title={t("profile.signIn")}>
+      <Section title={t("profile.signIn")} help="signIn">
         <div className="list">
           {me.identities.map((i) => (
             <div key={i.id} className="list-item">
@@ -114,7 +114,7 @@ export function ProfilePage() {
 
       <SecuritySection />
 
-      <Section title={t("profile.devices")}>
+      <Section title={t("profile.devices")} help="devices">
         <QueryView query={sessions}>
           {(list) => (
             <div className="list">

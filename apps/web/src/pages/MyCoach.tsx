@@ -19,6 +19,7 @@ import { Icon } from "../ui/Icon.js";
 import { Segment } from "../ui/Segment.js";
 import { useConfirm } from "../ui/Confirm.js";
 import { Empty, QueryView } from "../ui/States.js";
+import { HelpHeading } from "../ui/HelpHeading.js";
 
 const DEFAULT_SCOPES: ConsentScope[] = ["activities", "comments"];
 
@@ -218,7 +219,7 @@ export function MyCoachPage() {
 
   return (
     <div className="stack-l">
-      <h1>{t("coach.title")}</h1>
+      <HelpHeading level={1} topic="myCoach" title={t("coach.title")} />
       <QueryView query={coaches}>
         {(list) =>
           list.length === 0 ? (

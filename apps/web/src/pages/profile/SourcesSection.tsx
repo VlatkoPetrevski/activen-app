@@ -39,6 +39,7 @@ export function SourcesSection({ editor }: { editor: SettingsEditor }) {
   return (
     <Section
       title={t("profile.sources")}
+      help="sources"
       info={order.map((v) => VENDOR_NAMES[v]).join(" › ")}
       defaultOpen={result !== null}
     >
