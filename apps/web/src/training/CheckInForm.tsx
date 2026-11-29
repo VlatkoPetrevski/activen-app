@@ -64,18 +64,22 @@ export function CheckInForm({
 
   return (
     <form className={`segment checkin${open ? " open" : ""}`} onSubmit={submit}>
-      <div className="segment-headrow with-help">
-        <InfoButton topic="checkin" title={title} />
+      <div className="segment-headrow">
         <button
           type="button"
-          className="segment-head"
+          className="segment-toggle"
           aria-expanded={open}
           aria-controls={id}
+          aria-labelledby={`${id}-head`}
           onClick={() => setOpen((o) => !o)}
-        >
+        />
+        <div className="segment-head" id={`${id}-head`}>
           <span className="segment-summary">
             <span className="row-between">
-              <strong className="checkin-title">{title}</strong>
+              <span className="seg-title">
+                <strong className="checkin-title">{title}</strong>
+                <InfoButton topic="checkin" title={title} />
+              </span>
               {state === "saved" ? (
                 <span className="chip good">{t("checkin.done")}</span>
               ) : (
@@ -91,8 +95,8 @@ export function CheckInForm({
               <span className="small muted">{t("checkin.fromWatchHint")}</span>
             )}
           </span>
-        </button>
-        <span className="segment-chevron" aria-hidden onClick={() => setOpen((o) => !o)}>
+        </div>
+        <span className="segment-chevron" aria-hidden>
           <Icon name="chevronDown" size={20} />
         </span>
       </div>

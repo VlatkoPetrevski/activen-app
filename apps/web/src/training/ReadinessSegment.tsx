@@ -121,11 +121,12 @@ export function ReadinessSegment({
       label={`${t("trainingReadiness.title")}: ${score}, ${levelText}`}
       help={{ topic: "readiness", title: t("trainingReadiness.title") }}
       srTitle={t("trainingReadiness.title")}
-      summary={
+      summary={(i) => (
         <span className="stats-row">
           <span className="stat">
-            <span className="stat-value num" style={{ color: readinessColor(score) }}>
-              {score}
+            <span className="stat-value num stat-with-info">
+              <span style={{ color: readinessColor(score) }}>{score}</span>
+              {i}
             </span>
             <span className="stat-label">{levelText.toLowerCase()}</span>
           </span>
@@ -148,7 +149,7 @@ export function ReadinessSegment({
             );
           })}
         </span>
-      }
+      )}
     >
       <div className="stack">
         <div className="readiness">

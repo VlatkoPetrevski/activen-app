@@ -49,3 +49,9 @@ export async function asAdmin(user: User) {
 /** Main navigation link (the shell renders it in the side bar and the bottom bar). */
 export const nav = async (user: User, name: string | RegExp) =>
   user.click((await screen.findAllByRole("link", { name }))[0]!);
+
+/** What a section's toggle shows: the content it is named by (aria-labelledby). */
+export function rowOf(toggle: HTMLElement): HTMLElement {
+  const id = toggle.getAttribute("aria-labelledby");
+  return (id && document.getElementById(id)) || toggle;
+}

@@ -24,12 +24,15 @@ export function Section({
       label={title}
       defaultOpen={defaultOpen}
       help={help ? { topic: help, title } : undefined}
-      summary={
+      summary={(i) => (
         <span className="seg-line">
-          <strong>{title}</strong>
+          <span className="seg-title">
+            <strong>{title}</strong>
+            {i}
+          </span>
           {info && <span className="small muted">{info}</span>}
         </span>
-      }
+      )}
     >
       <div className="stack">{children}</div>
     </Segment>

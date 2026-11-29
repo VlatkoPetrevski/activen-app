@@ -15,35 +15,51 @@ export function Segment({
   srTitle,
   help,
 }: {
-  summary: ReactNode;
+  /**
+   * The row's content. As a function it gets the "i" to place itself (next to the main value:
+   * the 95, the 7°, the title); otherwise the "i" follows the content.
+   */
+  summary: ReactNode | ((info: ReactNode) => ReactNode);
   /** Name of the details region (the toggle is named by what it shows). */
   label: string;
   /** Read first by screen readers when the summary is only icons and numbers. */
   srTitle?: string;
   children: ReactNode;
   defaultOpen?: boolean;
-  /** A discreet "i" beside the row that explains the section and its terms. */
+  /** A discreet "i" that explains the section and its terms. */
   help?: { topic: HelpTopic; title: string } | undefined;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
+  const summaryId = `${id}-summary`;
+  const info = help ? <InfoButton topic={help.topic} title={help.title} /> : null;
   return (
     <section className={`segment${open ? " open" : ""}`}>
-      <div className={`segment-headrow${help ? " with-help" : ""}`}>
-        {/* The same row in every section: the "i" at the left edge, the arrow at the right. */}
-        {help && <InfoButton topic={help.topic} title={help.title} />}
+      {/* The whole row is one toggle (a button laid over it, named by the row's text); the "i"
+          sits in the content above that button, so it is a separate control, not nested. */}
+      <div className="segment-headrow">
         <button
           type="button"
-          className="segment-head"
+          className="segment-toggle"
           aria-expanded={open}
           aria-controls={id}
+          aria-labelledby={summaryId}
           onClick={() => setOpen((o) => !o)}
-        >
+        />
+        <div className="segment-head" id={summaryId}>
           {srTitle && <span className="sr-only">{srTitle} </span>}
-          <span className="segment-summary">{summary}</span>
-        </button>
-        {/* Part of the row's click area; the button before it is what keyboards and readers use. */}
-        <span className="segment-chevron" aria-hidden onClick={() => setOpen((o) => !o)}>
+          <span className="segment-summary">
+            {typeof summary === "function" ? (
+              summary(info)
+            ) : (
+              <>
+                {summary}
+                {info}
+              </>
+            )}
+          </span>
+        </div>
+        <span className="segment-chevron" aria-hidden>
           <Icon name="chevronDown" size={20} />
         </span>
       </div>

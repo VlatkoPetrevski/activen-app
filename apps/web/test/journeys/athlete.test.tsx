@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { asAthlete, start } from "../support/app.js";
+import { asAthlete, rowOf, start } from "../support/app.js";
 
 /** Athlete journeys: today, plan, activities, check-in, coach tab, profile and settings. */
 beforeEach(() => {
@@ -136,7 +136,7 @@ describe("athlete app (demo)", () => {
     // Profile sections are collapsed rows with the current value; a tap opens the form.
     const language = await screen.findByRole("button", { name: /^Јазик/ });
     expect(language).toHaveAttribute("aria-expanded", "false");
-    expect(within(language).getByText("MK · Метрички (km, °C)")).toBeInTheDocument();
+    expect(within(rowOf(language)).getByText("MK · Метрички (km, °C)")).toBeInTheDocument();
     await user.click(language);
     await user.click(await screen.findByRole("button", { name: "US (mi, °F)" }));
     await waitFor(() =>
@@ -172,7 +172,7 @@ describe("athlete coach tab", () => {
     const progress = screen.getByRole("button", { name: /^Прогрес/ });
     expect(progress).toHaveAttribute("aria-expanded", "false");
     expect(
-      await within(progress).findByText(/^Оваа недела: \d+\/\d+ тренинзи/),
+      await within(rowOf(progress)).findByText(/^Оваа недела: \d+\/\d+ тренинзи/),
     ).toBeInTheDocument();
     await user.click(progress);
     expect(progress).toHaveAttribute("aria-expanded", "true");

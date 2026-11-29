@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/api/api.js";
-import { asAthlete, nav, start } from "../support/app.js";
+import { asAthlete, nav, rowOf, start } from "../support/app.js";
 
 /** Profile: name, preferences, heart-rate zones, roles, sign-in methods, devices, deletion. */
 beforeEach(() => {
@@ -27,7 +27,7 @@ describe("profile account", () => {
     await user.clear(input);
     await user.type(input, "Влатко П.");
     await user.click(save);
-    await waitFor(() => expect(within(nameRow).getByText("Влатко П.")).toBeInTheDocument());
+    await waitFor(() => expect(within(rowOf(nameRow)).getByText("Влатко П.")).toBeInTheDocument());
 
     const addRole = vi.spyOn(api, "addRole");
     await user.click(screen.getByRole("button", { name: /^Улоги/ }));
@@ -106,7 +106,7 @@ describe("profile preferences", () => {
     await openProfile(user);
     const section = await screen.findByRole("button", { name: /^HR зони/ });
     // The demo watch (Garmin) sent its zones; five rows by physiology, with ranges.
-    await waitFor(() => expect(section).toHaveTextContent("Од Garmin"));
+    await waitFor(() => expect(rowOf(section)).toHaveTextContent("Од Garmin"));
     await user.click(section);
     for (const name of ["Recovery", "Aerobic base", "Tempo", "Threshold", "VO2max"])
       expect(screen.getByText(name)).toBeInTheDocument();
@@ -133,7 +133,7 @@ describe("profile preferences", () => {
     await user.type(z3, "135");
     await user.click(screen.getByRole("button", { name: "Зачувај зони" }));
     expect(await screen.findByText("Зоните се зачувани и важат од денес.")).toBeInTheDocument();
-    await waitFor(() => expect(section).toHaveTextContent("Рачно"));
+    await waitFor(() => expect(rowOf(section)).toHaveTextContent("Рачно"));
 
     const maxHr = screen.getByLabelText("Макс. пулс (bpm)");
     update.mockClear();
@@ -161,11 +161,11 @@ describe("profile preferences", () => {
     await asAthlete(user);
     await openProfile(user);
     const section = await screen.findByRole("button", { name: /^Известувања/ });
-    expect(section).toHaveTextContent("Е-пошта исклучена");
+    expect(rowOf(section)).toHaveTextContent("Е-пошта исклучена");
     await user.click(section);
     await user.click(screen.getByRole("checkbox", { name: "Утрински брифинг по е-пошта" }));
     expect(update).toHaveBeenLastCalledWith({ briefingReminder: { enabled: true, time: "07:00" } });
-    await waitFor(() => expect(section).toHaveTextContent("Е-пошта во 07:00"));
+    await waitFor(() => expect(rowOf(section)).toHaveTextContent("Е-пошта во 07:00"));
     const time = screen.getByLabelText("Време");
     await waitFor(() => expect(time).toBeEnabled());
     await user.clear(time);
@@ -193,7 +193,10 @@ describe("profile preferences", () => {
     expect(update).toHaveBeenLastCalledWith({ timeZone: "Europe/Berlin" });
     const sources = screen.getByRole("button", { name: /^Извори на податоци/ });
     await user.click(sources);
-    const first = sources.textContent!.split("›")[0]!.replace("Извори на податоци", "").trim();
+    const first = rowOf(sources)
+      .textContent!.split("›")[0]!
+      .replace("Извори на податоци", "")
+      .trim();
     const down = screen.getByRole("button", { name: `Надолу: ${first}` });
     await waitFor(() => expect(down).toBeEnabled()); // the time zone is still saving
     await user.click(down);

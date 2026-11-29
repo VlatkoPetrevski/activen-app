@@ -1413,6 +1413,9 @@ body {
 .segment.open .segment-chevron {
   transform: rotate(180deg);
 }
+.segment-head {
+  display: flex;
+}
 .segment-body {
   display: grid;
   grid-template-rows: 0fr;
@@ -3975,36 +3978,63 @@ div.import-report {
 }
 
 /* --- Info button: a discreet "i" that explains a section (ui/InfoButton.tsx) --- */
-/* Every expandable section: the content with the "i" right under its first element (the
-   cloud, the 95, the title) — so all the i's line up at the content's left edge — and the
-   arrow in the top-right corner. */
+/* Every expandable section: one toggle laid over the whole row (named by the row's text), the
+   content on top of it with the "i" right next to the main value (the 95, the 7°, the title),
+   and the arrow in the top-right corner. */
 .segment-headrow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
+  position: relative;
+}
+.segment-toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.segment-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 .segment-headrow > .segment-head {
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
-  padding-right: 0;
+  position: relative;
+  pointer-events: none;
+  padding-right: 40px;
 }
-.segment-headrow.with-help > .segment-head {
-  padding-bottom: 2px;
-  min-height: 0;
-}
-.segment-headrow > .info-btn {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
-  /* The content's left padding (14px), less the button's own inner space. */
-  margin: 0 0 6px 8px;
+.segment-headrow > .segment-head .info-btn {
+  pointer-events: auto;
+  position: relative;
 }
 .segment-headrow > .segment-chevron {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
-  justify-self: center;
-  padding: 12px 6px 0 0;
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  pointer-events: none;
+  padding: 0;
+}
+.seg-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.stat-with-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+.stat-with-info .info-btn {
+  width: 24px;
+  height: 24px;
+  margin-left: 2px;
+}
+.weather-row > .info-btn {
+  margin-left: -4px;
+}
+.weather-row > .weather-range {
+  margin-left: auto;
 }
 .chart-title-row {
   display: flex;
@@ -4230,12 +4260,6 @@ div.import-report {
   min-width: 0;
   cursor: pointer;
   gap: 6px;
-}
-.briefing-head > .info-btn {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
-  margin: 2px 0 0 -6px;
 }
 .briefing-chevron[aria-expanded="true"] svg {
   transform: rotate(180deg);

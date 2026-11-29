@@ -123,7 +123,7 @@ describe("coach analytics (demo)", () => {
     expect(await screen.findByText("Активни спортисти")).toBeInTheDocument();
     // Each athlete is a compact row that expands in place.
     await screen.findByText("Активни спортисти");
-    const rows = [...document.querySelectorAll<HTMLButtonElement>(".roster .segment-head")];
+    const rows = [...document.querySelectorAll<HTMLButtonElement>(".roster .segment-toggle")];
     expect(rows.length).toBe(6);
     expect(rows[0]).toHaveAttribute("aria-expanded", "false");
     // The athlete who shares no activities is not judged.

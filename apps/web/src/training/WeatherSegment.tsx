@@ -404,11 +404,12 @@ export function WeatherSegment({ timeZone }: { timeZone: string }) {
       label={`${condition}, ${f.temperature(w.current.temperature)}`}
       help={{ topic: "weather", title: t("weather.title") }}
       srTitle={condition}
-      summary={
+      summary={(i) => (
         <span className="weather-row">
           <WeatherIcon code={w.current.weatherCode} isDay={w.current.isDay} />
           <span className="weather-temp num">{f.temperature(w.current.temperature)}</span>
-          <span className="small muted num">
+          {i}
+          <span className="small muted num weather-range">
             ↓{f.temperature(w.today.min)} ↑{f.temperature(w.today.max)}
           </span>
           <span className="weather-chips">
@@ -423,7 +424,7 @@ export function WeatherSegment({ timeZone }: { timeZone: string }) {
             </span>
           </span>
         </span>
-      }
+      )}
     >
       <div className="stack">
         <div className="row-between wrap">

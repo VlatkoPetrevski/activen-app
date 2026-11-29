@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { asCoach, start } from "../support/app.js";
+import { asCoach, rowOf, start } from "../support/app.js";
 
 /** Structured workouts: the description read into a summary, plain text by choice, the setting. */
 beforeEach(() => {
@@ -125,11 +125,11 @@ describe("structured workouts (demo)", () => {
     await asCoach(user);
     await user.click((await screen.findAllByRole("link", { name: /^Профил \S+$/ }))[0]!);
     const planning = await screen.findByRole("button", { name: /^Планирање/ });
-    expect(within(planning).getByText("Автоматски предлог: вклучен")).toBeInTheDocument();
+    expect(within(rowOf(planning)).getByText("Автоматски предлог: вклучен")).toBeInTheDocument();
     await user.click(planning);
     await user.click(screen.getByRole("checkbox", { name: /Автоматски предлог на чекори/ }));
     await waitFor(() =>
-      expect(within(planning).getByText("Автоматски предлог: исклучен")).toBeInTheDocument(),
+      expect(within(rowOf(planning)).getByText("Автоматски предлог: исклучен")).toBeInTheDocument(),
     );
     await user.click(screen.getAllByRole("link", { name: "Тренерски приказ" })[0]!);
     await user.click(await screen.findByRole("link", { name: "Планер" }));

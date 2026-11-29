@@ -92,11 +92,13 @@ export function BriefingCard({
         >
           <Icon name="chevronDown" size={20} />
         </button>
-        <InfoButton topic="briefing" title={heading} />
         {/* The whole head opens and closes too (the arrow is the keyboard's way). */}
         <div className="briefing-summary stack" onClick={() => setOpen((o) => !o)}>
           <div className="row-between wrap">
-            <span className="eyebrow">{heading}</span>
+            <span className="seg-title">
+              <span className="eyebrow">{heading}</span>
+              <InfoButton topic="briefing" title={heading} />
+            </span>
             {readiness.score !== null && readiness.level && (
               <span className="chip num" style={{ color: readinessColor(readiness.score) }}>
                 {t("briefing.readiness", {
