@@ -1013,104 +1013,227 @@ dialog.sheet::backdrop {
   color: var(--muted);
   white-space: nowrap;
 }
-/* Weekly bars (ProgressView): one baseline, thin bars, few direct labels. */
-.wbars {
+/* Week explorer (ProgressView): five weeks of bars | month calendar; a bar opens the week. */
+.wx {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 16px;
 }
-.wbars-plot {
-  position: relative;
+.wx-grid {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  height: 150px;
-  padding-top: 22px; /* room for the value above the highest bar */
-  border-bottom: 1px solid var(--border);
-  touch-action: pan-y;
+  gap: 16px;
 }
-.wbar {
+@container (min-width: 600px) {
+  .wx-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.wx-bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  height: 190px;
+  border-bottom: 1px solid var(--border);
+}
+.wx-bar {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "value" "track";
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  position: relative;
+  min-width: 0;
+}
+.wx-value {
+  grid-area: value;
+  font-size: 13px;
+  font-weight: 700;
+}
+.wx-track {
+  grid-area: track;
+  width: min(100%, 40px);
+  height: 100%;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  height: 100%;
-  cursor: default;
 }
-.wbar-fill {
-  position: relative;
-  width: min(100%, 28px);
+.wx-fill {
+  width: 100%;
   border-radius: 4px 4px 0 0;
   background: var(--primary);
-  opacity: 0.85;
+  opacity: 0.8;
+  transition: opacity 0.15s;
 }
-.wbar.current .wbar-fill {
+.wx-bar.current .wx-fill {
   background: var(--accent);
+}
+.wx-bar:hover .wx-fill,
+.wx-bar.open .wx-fill {
   opacity: 1;
 }
-.wbar.active .wbar-fill {
-  opacity: 1;
+.wx-bar.open .wx-track {
   outline: 2px solid var(--text);
-  outline-offset: 1px;
+  outline-offset: 2px;
+  border-radius: 4px 4px 0 0;
 }
-.wbar-value {
+.wx-range {
   position: absolute;
-  bottom: calc(100% + 3px);
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
-}
-.wbars-avg {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1.5px dashed var(--muted);
-  pointer-events: none;
-  z-index: 1;
-}
-.wbars-avg span {
-  position: absolute;
-  right: 0;
-  bottom: 2px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--muted);
-  font-weight: 700;
-}
-.wbars-dates {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  min-height: 14px;
-}
-.wbars-dates span {
+  top: 100%;
+  margin-top: 6px;
   font-size: 11px;
   color: var(--muted);
-  text-align: center;
   white-space: nowrap;
 }
-.wbars-dates span.active {
+.wx-bar.open .wx-range {
   color: var(--text);
   font-weight: 700;
 }
-.wbars-note {
-  margin: 0;
-  min-height: 1.4em;
+.wx-hint {
+  margin: 30px 0 0;
 }
-@media (max-width: 639px) {
-  .wbars-plot,
-  .wbars-dates {
-    gap: 4px;
+.wx-cal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+.wx-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wx-cal-days,
+.wx-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) 2.6em;
+  text-align: center;
+}
+.wx-cal-days span {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.wx-cal-weeks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.wx-week {
+  position: relative;
+  min-height: 36px;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.wx-week-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+.wx-week-hit:disabled {
+  cursor: default;
+}
+.wx-week:hover:not(.off) {
+  background: var(--surface);
+}
+.wx-week.shown {
+  background: var(--primary-soft);
+}
+.wx-week.selected {
+  border-color: var(--primary);
+  font-weight: 700;
+}
+.wx-week.off {
+  color: var(--muted);
+  opacity: 0.55;
+}
+.wx-week .out {
+  color: var(--muted);
+}
+.wx-week-total {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary-deep);
+  text-align: right;
+  padding-right: 6px;
+}
+.wx-week-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+}
+.wx-week-details h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.wx-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.wx-totals div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-sunken);
+}
+.wx-totals dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.wx-totals dd {
+  margin: 0;
+  font-weight: 700;
+}
+/* The week's list follows the card's width, not the screen's: names stay readable. */
+.wx-week-details .activity-line {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.wx-week-details .activity-line-meta {
+  display: inline;
+}
+.wx-week-details .activity-col {
+  display: none;
+}
+@container (min-width: 760px) {
+  .wx-week-details .activity-line {
+    grid-template-columns: auto minmax(0, 1fr) 96px 72px 72px 80px 112px;
   }
-  .wbar-value {
-    font-size: 11px;
+  .wx-week-details .activity-line-meta {
+    display: none;
   }
-  .wbars-dates span {
+  .wx-week-details .activity-col {
+    display: block;
+  }
+}
+@media (max-width: 480px) {
+  .wx-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wx-bars {
+    height: 160px;
+    gap: 6px;
+  }
+  .wx-range {
     font-size: 10px;
   }
 }

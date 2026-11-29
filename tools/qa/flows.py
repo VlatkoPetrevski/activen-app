@@ -8,6 +8,7 @@ Exit code 1 when any check fails.
 
 import asyncio
 import json
+import re
 import os
 import sys
 
@@ -291,6 +292,34 @@ async def athlete(b, width):
     await step(f"{w} activity: tabs work, Back returns to the list", activity_back)
 
     # --- Profile: zones with English names, i-help ------------------------
+    async def week_explorer():
+        await pg.get_by_role("link", name="Напредок").last.click()
+        await pg.get_by_role("button", name="Неделно растојание", exact=False).first.click()
+        region = pg.get_by_role("region", name="Неделно растојание (km)")
+        bars = region.get_by_role("group", name="Пет недели").get_by_role("button")
+        await expect(bars).to_have_count(5)
+        await expect(bars.last).to_have_attribute("aria-pressed", "true")
+        details = region.get_by_role("region", name=re.compile("^Недела "))
+        await expect(details.get_by_role("link").first).to_be_visible()
+        # Keyboard: a calendar week, then the first bar.
+        weeks = region.locator(".wx-week-hit:not(:disabled)")
+        await weeks.nth(1).focus()
+        await pg.keyboard.press("Enter")
+        await expect(weeks.nth(1)).to_have_attribute("aria-pressed", "true")
+        await bars.first.focus()
+        await pg.keyboard.press("Enter")
+        await expect(bars.first).to_have_attribute("aria-pressed", "true")
+        # The open week's activity opens its details.
+        await details.get_by_role("link").first.click()
+        await expect(pg.get_by_role("tablist", name="Делови од активноста")).to_be_visible()
+        await pg.get_by_role("button", name="Назад").first.click()
+        await pg.add_script_tag(path=os.environ.get("AXE_JS", "/tmp/axe/node_modules/axe-core/axe.min.js"))
+        bad = await pg.evaluate("""async () => (await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v => v.id)""")
+        assert not bad, f"axe: {bad}"
+        assert not await pg.evaluate("document.documentElement.scrollWidth > innerWidth"), "overflow"
+
+    await step(f"{w} progress: week explorer — calendar, bars, week's activities, keyboard, axe", week_explorer)
+
     async def zones():
         await pg.get_by_role("link", name="Профил").last.click()
         row = pg.locator(".segment-headrow", has_text="HR зони")

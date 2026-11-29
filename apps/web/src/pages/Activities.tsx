@@ -115,10 +115,13 @@ export function ActivityLine({
   dayLabel,
   shortDay,
   select,
+  href,
 }: {
   activity: ActivityDto;
   dayLabel: string;
   shortDay: string;
+  /** Where the line opens (default: the athlete's own activity page). */
+  href?: string;
   /** Choosing activities to compare: the line is a checkbox instead of a link. */
   select?: { checked: boolean; disabled: boolean; onToggle(): void } | undefined;
 }) {
@@ -167,7 +170,7 @@ export function ActivityLine({
           {content}
         </label>
       ) : (
-        <Link className="activity-line" to={`/activities/${a.id}`}>
+        <Link className="activity-line" to={href ?? `/activities/${a.id}`}>
           {content}
         </Link>
       )}

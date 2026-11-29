@@ -9,6 +9,7 @@ import { BriefingCard } from "../../training/BriefingCard.js";
 import { PlanWeek } from "../../training/PlanWeek.js";
 import { TargetGoalCard, TargetPaces } from "../../training/TargetGoal.js";
 import { ProgressView } from "../../training/ProgressView.js";
+import type { WeekActivities } from "../../training/WeeklyExplorer.js";
 import { athleteTarget } from "../../training/target.js";
 import { Avatar } from "../../ui/Avatar.js";
 import { useConfirm } from "../../ui/Confirm.js";
@@ -40,8 +41,8 @@ export function CoachAthletePage() {
     enabled: sleepShared,
   });
   const progress = useQuery({
-    queryKey: ["athlete", athleteId, "progress", 8],
-    queryFn: () => api.athleteProgress(athleteId, 8),
+    queryKey: ["athlete", athleteId, "progress", 52],
+    queryFn: () => api.athleteProgress(athleteId, 52),
     enabled: shared,
   });
 
@@ -100,6 +101,15 @@ export function CoachAthletePage() {
       </div>
     </TargetPaces>
   );
+  // The week explorer lists a week's activities only with the athlete's "activities" consent.
+  const weekActivities: WeekActivities = {
+    key: ["athlete", athleteId, "activities"],
+    load: async (from, to) => {
+      const c = await api.athleteCalendar(athleteId, from, to);
+      return c.activitiesVisible ? c.activities : null;
+    },
+    href: (a) => `/coach/analytics/${athleteId}/activities/${a.id}`,
+  };
   const progressView = (
     <>
       {shared && (
@@ -108,7 +118,9 @@ export function CoachAthletePage() {
         </Link>
       )}
       {shared ? (
-        <QueryView query={progress}>{(data) => <ProgressView data={data} />}</QueryView>
+        <QueryView query={progress}>
+          {(data) => <ProgressView data={data} activities={weekActivities} />}
+        </QueryView>
       ) : (
         <div className="alert info">{t("coachApp.notShared", { name: row.displayName })}</div>
       )}
