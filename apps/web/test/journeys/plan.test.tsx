@@ -13,7 +13,7 @@ type User = Parameters<typeof nav>[0];
 async function openPlan(user: User) {
   await nav(user, "План");
   const heading = await screen.findByRole("heading", { name: /Недела од/ });
-  await screen.findByText(/^Планирано \d+ · реализирано \d+$/);
+  await screen.findByText(/^Реализирани \d+ од \d+ планирани тренинзи$/);
   return heading;
 }
 
@@ -21,7 +21,7 @@ async function openPlan(user: User) {
 async function weekWithEmptyDay(user: User) {
   for (let i = 0; i < 12; i++) {
     await user.click(screen.getByRole("button", { name: "Следна недела" }));
-    await screen.findByText(/^Планирано \d+ · реализирано \d+$/);
+    await screen.findByText(/^Реализирани \d+ од \d+ планирани тренинзи$/);
     const empty = screen.queryAllByRole("button", { name: /^Додај тренинг — / });
     if (empty.length) return empty;
   }
@@ -43,7 +43,9 @@ describe("plan week", () => {
     await waitFor(() => expect(heading.textContent).toBe(thisWeek));
     await user.click(screen.getByRole("button", { name: "Претходна недела" }));
     await waitFor(() => expect(heading.textContent).not.toBe(thisWeek));
-    expect(await screen.findByText(/^Планирано \d+ · реализирано \d+$/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Реализирани \d+ од \d+ планирани тренинзи$/),
+    ).toBeInTheDocument();
   });
 
   it("adds a session on an empty day, then deletes it after confirming", async () => {

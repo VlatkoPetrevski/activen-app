@@ -4090,3 +4090,14 @@ div.import-report {
 .help-heading > h3 {
   margin: 0;
 }
+.plan-week-bar {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.plan-week-bar .nowrap {
+  white-space: nowrap;
+}
+.plan-week-bar .btn {
+  white-space: nowrap;
+  padding-inline: 6px;
+}

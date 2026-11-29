@@ -11,7 +11,7 @@ type User = Parameters<typeof nav>[0];
 
 async function openImport(user: User) {
   await nav(user, "План");
-  await screen.findByText(/^Планирано \d+ · реализирано \d+$/);
+  await screen.findByText(/^Реализирани \d+ од \d+ планирани тренинзи$/);
   await user.click(screen.getByRole("button", { name: "Внеси план" }));
   return screen.findByRole("dialog", { name: "Внеси план" });
 }

@@ -91,13 +91,20 @@ export function PlanWeek({
           const workouts = days.flatMap((d) => d.entries).filter((e) => e.status !== "rest");
           return (
             <div className="card">
-              <div className="row-between small muted" style={{ marginBottom: 4 }}>
-                <span>
-                  {t("plan.weekTotal", {
+              <div className="row-between small muted plan-week-bar" style={{ marginBottom: 4 }}>
+                {(() => {
+                  const counts = {
                     planned: workouts.length,
                     done: workouts.filter((e) => e.status === "done").length,
-                  })}
-                </span>
+                  };
+                  // Short, on one line with the buttons: "План 4/5"; the full sentence for readers.
+                  return (
+                    <span className="num nowrap" title={t("plan.weekTotal.full", counts)}>
+                      <span aria-hidden>{t("plan.weekTotal", counts)}</span>
+                      <span className="sr-only">{t("plan.weekTotal.full", counts)}</span>
+                    </span>
+                  );
+                })()}
                 <span className="row" style={{ gap: 4 }}>
                   <button
                     type="button"
