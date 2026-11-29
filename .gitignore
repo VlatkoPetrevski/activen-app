@@ -12,3 +12,4 @@ coverage/
 
 # Uploaded activity files (local file store)
 .data/
+flows-report.json

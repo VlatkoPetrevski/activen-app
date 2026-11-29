@@ -19,6 +19,22 @@ Visits all athlete and coach screens at 390 px and 1280 px and reports page erro
 errors, horizontal overflow and axe-core violations (WCAG 2.1 A/AA) to `a11y-report.json`.
 Expected result: no errors, no overflow, no violations.
 
+## `flows.py` — what the screens do, with assertions
+
+Needs both demos served: the app (`build:demo`, port 4173) and the separate admin instance
+(`build:admin-demo`, port 4174).
+
+```sh
+cd apps/web && pnpm build:demo && pnpm build:admin-demo
+npx vite preview --mode demo --port 4173 &
+npx vite preview --mode admin-demo --outDir dist-admin --port 4174 &
+cd ../.. && python3 tools/qa/flows.py   # exit 1 if any check fails; details in flows-report.json
+```
+
+The demo uses an in-memory router (the URL never changes), so the checks navigate with the
+app's own links and "Back" buttons and assert headings, not URLs. At 390 px the page is touch
+capable and the weather chart is also dragged with a finger (CDP touch events).
+
 ## `e2e_real_stack.py` — the real API, database and web app
 
 ```sh

@@ -79,7 +79,9 @@ export function InfoButton({ topic, title }: { topic: HelpTopic; title: string }
         ref={button}
         type="button"
         className="info-btn"
-        aria-label={t("help.open", { title })}
+        // Named through a hidden label, not aria-label: when a row borrows its name from content
+        // that holds this "i" (aria-labelledby), the "i" then adds nothing to the row's name.
+        aria-labelledby={`${id}-name`}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={(e) => {
@@ -91,6 +93,9 @@ export function InfoButton({ topic, title }: { topic: HelpTopic; title: string }
       >
         <Icon name="info" size={16} />
       </button>
+      <span id={`${id}-name`} hidden>
+        {t("help.open", { title })}
+      </span>
       {open &&
         host &&
         createPortal(

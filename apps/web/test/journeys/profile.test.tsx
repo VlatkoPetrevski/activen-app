@@ -193,10 +193,9 @@ describe("profile preferences", () => {
     expect(update).toHaveBeenLastCalledWith({ timeZone: "Europe/Berlin" });
     const sources = screen.getByRole("button", { name: /^Извори на податоци/ });
     await user.click(sources);
-    const first = rowOf(sources)
-      .textContent!.split("›")[0]!
-      .replace("Извори на податоци", "")
-      .trim();
+    const visible = rowOf(sources).cloneNode(true) as HTMLElement;
+    visible.querySelectorAll("[hidden]").forEach((e) => e.remove());
+    const first = visible.textContent!.split("›")[0]!.replace("Извори на податоци", "").trim();
     const down = screen.getByRole("button", { name: `Надолу: ${first}` });
     await waitFor(() => expect(down).toBeEnabled()); // the time zone is still saving
     await user.click(down);

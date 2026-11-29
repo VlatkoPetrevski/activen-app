@@ -2,7 +2,7 @@ import { createTranslator, en } from "@activen/i18n";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HELP, TERM_LABELS } from "../../src/help/topics.js";
-import { asAthlete, asCoach, nav, start } from "../support/app.js";
+import { asAthlete, asCoach, nav, rowOf, start } from "../support/app.js";
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -20,6 +20,25 @@ describe("section explanations (the discreet i)", () => {
     // Macedonian has its own text (the catalogs share keys; see the i18n tests).
     const mk = createTranslator("mk");
     expect(mk.t("help.hrZones" as never)).toMatch(/зони/);
+  });
+
+  it("a row that holds an i is named by its content only, the i by its own label", async () => {
+    const { user } = start();
+    await asAthlete(user);
+    const info = await screen.findByRole("button", { name: "Што е ова: Спремност за тренинг" });
+    expect(info).toHaveAccessibleName("Што е ова: Спремност за тренинг");
+    // Per the accessible-name spec, a row named from its content (aria-labelledby) skips a
+    // descendant whose own name comes from a hidden label: no aria-label, no text of its own.
+    // (Chrome applies this; jsdom's name library does not, so check the structure here and
+    // the name itself in Chrome with tools/qa/flows.py.)
+    const row = screen.getByRole("button", { name: /^Спремност за тренинг/ });
+    expect(rowOf(row)).toContainElement(info);
+    expect(info).not.toHaveAttribute("aria-label");
+    expect(info.textContent?.trim()).toBe("");
+    const label = document.getElementById(info.getAttribute("aria-labelledby") ?? "");
+    expect(label).not.toBeNull();
+    expect(label).not.toBeVisible();
+    expect(rowOf(row)).toContainElement(label);
   });
 
   it("explains the heart-rate zones and their abbreviations, then closes with Escape", async () => {
