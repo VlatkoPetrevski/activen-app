@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
 import { useAuth } from "../auth/AuthContext.js";
-import { RequireAuth } from "../app/routes.js";
+import { RequireAuth } from "../app/RequireAuth.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { AdminShell } from "../layout/AdminShell.js";
 import { AdminDashboard } from "../pages/admin/AdminDashboard.js";

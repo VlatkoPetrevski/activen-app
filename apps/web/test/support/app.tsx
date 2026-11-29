@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { DemoApi } from "../../src/api/demo.js";
 import { adminRoutes } from "../../src/admin/routes.js";
 import { App } from "../../src/app/App.js";
+import { routes } from "../../src/app/routes.js";
 
 /**
  * Renders the whole app on the in-memory demo API (Macedonian, memory routing). Journeys drive
@@ -13,7 +14,7 @@ export function start() {
   localStorage.setItem("activen.locale", "mk");
   const api = new DemoApi(() => "mk");
   const user = userEvent.setup();
-  render(<App api={api} routing="memory" />);
+  render(<App api={api} routing="memory" routes={routes} />);
   return { api, user };
 }
 

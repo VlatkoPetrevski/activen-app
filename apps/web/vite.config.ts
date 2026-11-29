@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    sourcemap: mode !== "demo",
+    sourcemap: mode !== "demo" && mode !== "admin-demo",
     target: "es2022",
     // The demo also ships phone.html: the same app in a phone-sized frame.
     ...(mode === "demo" && {

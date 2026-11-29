@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../src/api/api.js";
 import { DemoApi } from "../src/api/demo.js";
 import { App } from "../src/app/App.js";
+import { routes } from "../src/app/routes.js";
 
 /** The demo data behind the real (email) sign-in flow. */
 class EmailFlowApi extends DemoApi {
@@ -36,7 +37,7 @@ function start(path: string) {
   window.history.pushState(null, "", path);
   localStorage.setItem("activen.locale", "mk");
   const api = new EmailFlowApi(() => "mk");
-  render(<App api={api} routing="browser" />);
+  render(<App api={api} routing="browser" routes={routes} />);
   return { api, user: userEvent.setup() };
 }
 
@@ -93,7 +94,7 @@ async function startSignedIn(path: string) {
   localStorage.setItem("activen.locale", "mk");
   const api = new EmailFlowApi(() => "mk");
   await api.signInDemo("athlete");
-  render(<App api={api} routing="browser" />);
+  render(<App api={api} routing="browser" routes={routes} />);
 }
 
 describe("adding an email address to an account", () => {

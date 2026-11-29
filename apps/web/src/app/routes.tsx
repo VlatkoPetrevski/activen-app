@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Navigate, Outlet, useLocation, type RouteObject } from "react-router";
+import { Navigate, Outlet, type RouteObject } from "react-router";
 import { useAuth } from "../auth/AuthContext.js";
+import { RequireAuth } from "./RequireAuth.js";
 import { AthleteShell } from "../layout/AthleteShell.js";
 import { ActivitiesPage } from "../pages/Activities.js";
 import { ActivityPage } from "../pages/Activity.js";
@@ -11,16 +12,6 @@ import { PlanPage } from "../pages/Plan.js";
 import { SignInPage } from "../pages/SignIn.js";
 import { TodayPage } from "../pages/Today.js";
 import { WelcomePage } from "../pages/Welcome.js";
-import { Loading } from "../ui/States.js";
-
-export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
-  const location = useLocation();
-  if (status === "loading") return <Loading />;
-  if (status === "signedOut")
-    return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
-  return <>{children}</>;
-}
 
 function RequireCoach({ children }: { children: ReactNode }) {
   const { me } = useAuth();

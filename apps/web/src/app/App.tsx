@@ -11,7 +11,6 @@ import { ApiProvider } from "../api/ApiContext.js";
 import { AuthProvider } from "../auth/AuthContext.js";
 import { I18nProvider } from "../i18n/I18nContext.js";
 import { ConfirmProvider } from "../ui/Confirm.js";
-import { routes as appRoutes } from "./routes.js";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -28,12 +27,12 @@ export function createQueryClient() {
 export function App({
   api,
   routing,
-  routes = appRoutes,
+  routes,
 }: {
   api: Api;
   routing: "browser" | "memory";
-  /** The athlete and coach app by default; the platform app passes its own (src/admin). */
-  routes?: RouteObject[];
+  /** The athlete and coach app (./routes) or the platform app (src/admin): separate builds. */
+  routes: RouteObject[];
 }) {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() =>
