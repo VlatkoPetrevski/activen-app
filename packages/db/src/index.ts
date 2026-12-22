@@ -23,3 +23,4 @@ export * from "./repositories/security.js";
 export * from "./demo-seed.js";
 export { normalizeEmail } from "./repositories/tokens.js";
 export * from "./repositories/index.js";
+export * from "./repositories/profiles.js";

@@ -57,7 +57,7 @@ export const helpEn = {
   "help.sources":
     "The apps and files your data comes from. When several sources recorded the same session, it is shown once: the source higher in the order is used, and empty fields are filled from the others. Change the order with the arrows.",
   "help.hrZones":
-    "Five heart-rate zones, each with its own colour. They are taken from your watch's app first; if it sends none, from the zones you enter, and otherwise as a % of your maximum heart rate (220 − age when not known).\n\nPlanned steps, the time in zones of an activity and the coach's analyses all use these zones.",
+    "Five heart-rate zones, each in its own color, on one scale from resting to maximum heart rate. “From an app”: the zones of your watch's app (by source order, or one app); without them, % of maximum heart rate as Garmin does. “My own”: enter them the Garmin way — in bpm or as % of max HR, %HRR or %LTHR.\n\nMax HR and resting heart rate come from the watch, and you can change them. Planned steps, time in zones and your coach's analyses use these zones.",
 
   // --- Coach ---------------------------------------------------------------------------------
   "help.coachAttention":
@@ -163,4 +163,16 @@ export const helpEn = {
   "term.files": "Activity file formats from watches and apps.",
   "term.passkey":
     "A sign-in key kept on your device and unlocked with your fingerprint, face or PIN.",
+  "help.personal":
+    "Name, date of birth, sex, height and weight. If a connected app (Polar, Garmin…) knows them, empty fields are filled in from it and marked with its name. Your own value always wins.\n\nHeight, weight and age are used for estimates (e.g. 220 − age for maximum heart rate) and by your coach.",
+  "help.integrations":
+    "The apps and watches your workouts come from. Open a tile to connect the app or make it the main source.\n\nThe main source comes first: if the same workout arrives from two sources it is shown once, from the main one, and the others fill in what is missing. FIT files from any watch can be imported by hand.",
+  "help.appearance":
+    "The app's color scheme on this and your other devices. “Auto” follows the device setting. “Sun” is a light scheme with very high contrast, larger numbers and stronger borders, for reading in sunlight.\n\nLanguage, units and time zone are here too.",
+  "help.password":
+    "A password lets you sign in with email and password, besides Google and the email link. Changing it needs the current one; other devices are signed out afterwards.\n\nIf the account has no password, you can set one right after signing in.",
+  "term.hrr":
+    "Heart-rate reserve: max HR − resting heart rate. %HRR zones (Karvonen) take resting heart rate into account.",
+  "term.lthr":
+    "Lactate-threshold heart rate: the highest heart rate you can hold for about 30–60 minutes. It comes from a test or the watch.",
 } as const;

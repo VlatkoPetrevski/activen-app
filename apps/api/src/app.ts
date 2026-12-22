@@ -17,6 +17,7 @@ import { AuthGuard } from "./auth/auth.guard.js";
 import { AuthService } from "./auth/auth.service.js";
 import { PasskeyService } from "./auth/passkeys.service.js";
 import { SecurityController } from "./auth/security.controller.js";
+import { ProfileController } from "./me/profile.controller.js";
 import { IdTokenVerifier, remoteIdTokenKeys, type IdTokenKeys } from "./auth/id-token.verifier.js";
 import { LogMailer, SmtpMailer, type Mailer } from "./auth/mailer.js";
 import { Argon2PasswordHasher } from "./auth/password.hasher.js";
@@ -128,6 +129,7 @@ export class AppModule {
         PolarCallbackController,
         AdminController,
         SecurityController,
+        ProfileController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },

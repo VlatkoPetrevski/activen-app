@@ -1,9 +1,18 @@
 import type { MeDto } from "@activen/contracts";
 import { isLocale } from "@activen/i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useApi } from "../api/ApiContext.js";
 import { useI18n } from "../i18n/I18nContext.js";
+import { applyAppearance } from "../lib/theme.js";
 
 type Status = "loading" | "signedOut" | "signedIn";
 
@@ -23,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { setLocale, setUnitSystem } = useI18n();
   const [status, setStatus] = useState<Status>("loading");
   const [me, setMe] = useState<MeDto | null>(null);
+  const themeApplied = useRef(false);
 
   const reload = useCallback(async () => {
     try {
@@ -31,6 +41,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("signedIn");
       if (next.settings.locale && isLocale(next.settings.locale)) setLocale(next.settings.locale);
       setUnitSystem(next.settings.unitSystem);
+      // The saved scheme applies once per sign-in; later changes are applied by the profile
+      // itself at once, so a slow reload can never switch back to an older choice.
+      if (!themeApplied.current) {
+        themeApplied.current = true;
+        applyAppearance(next.settings.appearance ?? "auto");
+      }
       return next;
     } catch {
       setMe(null);
@@ -56,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await api.signOut().catch(() => undefined);
     queryClient.clear();
+    themeApplied.current = false;
     setMe(null);
     setStatus("signedOut");
   }, [api, queryClient]);

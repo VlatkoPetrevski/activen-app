@@ -81,7 +81,7 @@ describe("importing activity files", () => {
     const { user } = start();
     await asAthlete(user);
     await nav(user, /^Профил \S+$/);
-    const sources = await screen.findByRole("button", { name: /^Извори на податоци/ });
+    const sources = await screen.findByRole("button", { name: /^Интеграции/ });
     await user.click(sources);
     expect(await screen.findByText("Уште нема увезени датотеки")).toBeInTheDocument();
     const inputs = screen.getAllByTestId("import-input");

@@ -57,6 +57,16 @@ class FakePolar {
     }
     if (method === "DELETE" && path.startsWith("/v3/users/"))
       return new Response(null, { status: 204 });
+    if (method === "GET" && path === `/v3/users/${this.userId}`)
+      return json(200, {
+        "polar-user-id": this.userId,
+        "first-name": "Ana",
+        "last-name": "Trajkova",
+        birthdate: "1991-02-03",
+        gender: "FEMALE",
+        weight: 61.5,
+        height: 168,
+      });
     if (path === "/v3/exercises")
       return this.listStatus === 200
         ? json(
@@ -164,7 +174,17 @@ describe("connecting Polar", () => {
     const sync = await h.http().post("/v1/me/connections/polar/sync").set(athlete.auth).expect(200);
     expect(sync.body).toEqual({ stored: 2, skipped: 0, mornings: 0 });
     expect(await activities(athlete)).toHaveLength(2);
+    // Polar Flow's user info fills the empty profile fields.
+    const profile = await h.http().get("/v1/me/profile").set(athlete.auth).expect(200);
+    expect(profile.body).toMatchObject({
+      givenName: { value: "Ana", source: "polar" },
+      sex: { value: "female", source: "polar" },
+      weightKg: { value: 61.5, source: "polar" },
+      heightCm: { value: 168, source: "polar" },
+    });
     await h.http().delete("/v1/me/connections/polar").set(athlete.auth).expect(204);
+    const gone = await h.http().get("/v1/me/profile").set(athlete.auth).expect(200);
+    expect(gone.body.weightKg).toEqual({ value: null, source: null });
   });
 
   it("refuses forged, expired or missing approvals, and a Polar account of another user", async () => {

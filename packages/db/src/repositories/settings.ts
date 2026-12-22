@@ -30,6 +30,11 @@ function toDomain(row: Row): AthleteSettings {
     workoutSuggestions: row.workoutSuggestions,
     sleepNeedMinutes: row.sleepNeedMinutes,
     briefingReminder: { enabled: row.briefingReminder, time: row.briefingTime },
+    appearance: row.appearance,
+    restingHeartRate: row.restingHeartRate,
+    lthr: row.lthr,
+    zoneBasis: row.zoneBasis,
+    zoneValues: row.zoneValues,
   };
 }
 
@@ -47,6 +52,12 @@ function validate(s: AthleteSettings): void {
     throw new ValidationError("Sleep need must be 300–720 minutes");
   if (!isClockTime(s.briefingReminder.time))
     throw new ValidationError(`Invalid reminder time: ${s.briefingReminder.time}`);
+  if (s.restingHeartRate !== null && (s.restingHeartRate < 25 || s.restingHeartRate > 120))
+    throw new ValidationError("Resting heart rate must be 25–120 bpm");
+  if (s.lthr !== null && (s.lthr < 100 || s.lthr > 230))
+    throw new ValidationError("Lactate threshold heart rate must be 100–230 bpm");
+  if (s.zoneValues !== null && s.zoneValues.length !== 4)
+    throw new ValidationError("Zone values need the start of zones 2–5");
   if (new Set(s.sourcePriority).size !== s.sourcePriority.length)
     throw new ValidationError("Source priority contains duplicates");
 }
@@ -84,6 +95,11 @@ export class SettingsRepository {
       sleepNeedMinutes: settings.sleepNeedMinutes,
       briefingReminder: settings.briefingReminder.enabled,
       briefingTime: settings.briefingReminder.time,
+      appearance: settings.appearance,
+      restingHeartRate: settings.restingHeartRate,
+      lthr: settings.lthr,
+      zoneBasis: settings.zoneBasis,
+      zoneValues: settings.zoneValues ? [...settings.zoneValues] : null,
     };
     const [row] = await this.db
       .insert(athleteSettings)

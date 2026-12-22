@@ -1,4 +1,9 @@
-import type { PlanEntryCreate, PlanEntryUpdate, SettingsPatch } from "@activen/contracts/requests";
+import type {
+  PlanEntryCreate,
+  PlanEntryUpdate,
+  ProfilePatch,
+  SettingsPatch,
+} from "@activen/contracts/requests";
 import type {
   ActivityDetailDto,
   AnalyticsSummaryDto,
@@ -26,6 +31,7 @@ import type {
   ImportsSummaryDto,
   ManualActivityInput,
   HrZonesDto,
+  ProfileDto,
   GoalDto,
   TeamInsightsDto,
   AdminOverviewDto,
@@ -34,13 +40,14 @@ import type {
   PasskeyDto,
   PasskeyChallengeDto,
 } from "@activen/contracts";
-import type { AthleteSettings, LocalDate, WorkoutStructure } from "@activen/domain";
+import type { AthleteSettings, LocalDate, WorkoutStructure, ZoneBasis } from "@activen/domain";
 import type { z } from "zod";
 import type { Place } from "../lib/location.js";
 
 export type PlanInput = z.input<typeof PlanEntryCreate>;
 export type PlanPatch = z.input<typeof PlanEntryUpdate>;
 export type SettingsInput = z.input<typeof SettingsPatch>;
+export type PersonalInput = z.input<typeof ProfilePatch>;
 export interface FeedbackInput {
   perceivedEffort: number | null;
   feel: number | null;
@@ -116,6 +123,16 @@ export interface Api {
 
   me(): Promise<MeDto>;
   updateProfile(displayName: string): Promise<UserDto>;
+  /** Personal data with where each value comes from (own entry or a connected app). */
+  profile(): Promise<ProfileDto>;
+  savePersonal(patch: PersonalInput): Promise<ProfileDto>;
+  /** Profile photo: a cropped 256 px WebP made in the browser (see lib/avatar.ts). */
+  uploadAvatar(photo: Blob): Promise<ProfileDto>;
+  removeAvatar(): Promise<ProfileDto>;
+  /** The photo as a blob URL (the request needs the sign-in), null when there is none. */
+  avatarUrl(version: string): Promise<string | null>;
+  /** Change the password (current one needed) or set a first one; other devices sign out. */
+  changePassword(input: { current?: string; password: string }): Promise<void>;
   updateSettings(patch: SettingsInput): Promise<AthleteSettings>;
   addRole(role: "athlete" | "coach"): Promise<string[]>;
   removeRole(role: "athlete" | "coach"): Promise<string[]>;
@@ -156,7 +173,10 @@ export interface Api {
   /** Heart-rate zones in use today and where they come from (Profile › HR zones). */
   hrZones(): Promise<HrZonesDto>;
   /** The athlete's own zones: lower bounds of zones 2–5; switches the zones to "manual". */
-  saveHrZones(lowerBounds: number[]): Promise<HrZonesDto>;
+  saveHrZones(
+    lowerBounds: number[],
+    entered?: { basis: ZoneBasis; values: number[] },
+  ): Promise<HrZonesDto>;
   /** A workout entered by hand, with its check-in. */
   createActivity(input: ManualActivityInput): Promise<{ activityId: string }>;
   /** Files imported so far and the latest attempts (Profile › Sources). */

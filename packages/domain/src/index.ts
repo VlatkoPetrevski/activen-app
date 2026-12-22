@@ -21,3 +21,4 @@ export * from "./paces.js";
 export * from "./plan-text.js";
 export * from "./regions.js";
 export * from "./password-policy.js";
+export * from "./profile.js";

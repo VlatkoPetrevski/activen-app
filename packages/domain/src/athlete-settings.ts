@@ -1,3 +1,4 @@
+import type { Appearance, ZoneBasis } from "./profile.js";
 import { estimatedMaxHeartRate, garminHeartRateZones, profileForDate } from "./hr-zones.js";
 import { DEFAULT_SOURCE_PRIORITY } from "./source-policy.js";
 import type { HrZone, HrZoneProfile, LocalDate, Vendor } from "./types.js";
@@ -37,6 +38,16 @@ export interface AthleteSettings {
   sleepNeedMinutes: number;
   /** Morning briefing email at the athlete's local time ("HH:MM"). Off until the athlete enables it. */
   briefingReminder: BriefingReminder;
+  /** Color scheme of the app. */
+  appearance: Appearance;
+  /** Entered resting heart rate (otherwise from a connected app); used for %HRR zones. */
+  restingHeartRate: number | null;
+  /** Entered lactate-threshold heart rate; used for %LTHR zones. */
+  lthr: number | null;
+  /** How own zones are entered (Garmin "Zones › Based On"). */
+  zoneBasis: ZoneBasis;
+  /** Own zones as entered: start of zones 2–5 in the basis' unit (null: defaults). */
+  zoneValues: readonly number[] | null;
 }
 
 export interface BriefingReminder {
@@ -61,6 +72,11 @@ export const DEFAULT_ATHLETE_SETTINGS: Readonly<AthleteSettings> = Object.freeze
   workoutSuggestions: true,
   sleepNeedMinutes: 480,
   briefingReminder: Object.freeze({ enabled: false, time: "07:00" }),
+  appearance: "auto",
+  restingHeartRate: null,
+  lthr: null,
+  zoneBasis: "max",
+  zoneValues: null,
 });
 
 /** Order in which zone profiles are looked up for the given setting. */

@@ -4,7 +4,7 @@ import { useMe } from "../auth/AuthContext.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { initials } from "../lib/dates.js";
 import { useIsMobile } from "../lib/useIsMobile.js";
-import { Avatar } from "../ui/Avatar.js";
+import { Avatar, useOwnPhoto } from "../ui/Avatar.js";
 import { Icon } from "../ui/Icon.js";
 import { Brand } from "./AthleteShell.js";
 import { DemoBanner } from "./DemoBanner.js";
@@ -93,6 +93,7 @@ function SectionMenu() {
 export function CoachShell() {
   const { t } = useI18n();
   const me = useMe();
+  const photo = useOwnPhoto();
   const mobile = useIsMobile();
   return (
     <>
@@ -126,7 +127,7 @@ export function CoachShell() {
             aria-label={`${t("nav.profile")} ${initials(me.user.displayName)}`}
             style={{ textDecoration: "none" }}
           >
-            <Avatar name={me.user.displayName} />
+            <Avatar name={me.user.displayName} src={photo} />
           </NavLink>
         </div>
       </header>

@@ -1,4 +1,10 @@
-import { PasskeyCreate, PasskeyRename, SecurityPut, StepUp } from "@activen/contracts/requests";
+import {
+  PasskeyCreate,
+  PasskeyRename,
+  PasswordChange,
+  SecurityPut,
+  StepUp,
+} from "@activen/contracts/requests";
 import type { PasskeyDto, SecurityDto, SecurityEventDto } from "@activen/contracts";
 import type { PasskeyRow, Repositories } from "@activen/db";
 import {
@@ -20,6 +26,7 @@ import { REPOSITORIES } from "../tokens.js";
 import { ApiZodBody, ValidBody } from "../validation.js";
 import { ageSeconds, StepUpRequiredError, type AuthContext } from "./auth.types.js";
 import { CurrentAuth } from "./decorators.js";
+import { AuthService } from "./auth.service.js";
 import { PasskeyService } from "./passkeys.service.js";
 
 /** Sensitive changes need proof from the last 10 minutes (sudo mode). */
@@ -45,7 +52,23 @@ export class SecurityController {
   constructor(
     @Inject(REPOSITORIES) private readonly repos: Repositories,
     @Inject(PasskeyService) private readonly passkeys: PasskeyService,
+    @Inject(AuthService) private readonly auth: AuthService,
   ) {}
+
+  @Post("password")
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      "Change the password (give the current one) or set one (needs a recent sign-in); signs out other devices",
+  })
+  @ApiZodBody(PasswordChange)
+  async changePassword(
+    @CurrentAuth() a: AuthContext,
+    @ValidBody(PasswordChange) body: z.output<typeof PasswordChange>,
+  ): Promise<void> {
+    if (!(await this.auth.hasPassword(a.userId))) await this.requireRecent(a, false);
+    await this.auth.changePassword(a.userId, a.sessionId, body);
+  }
 
   /** A passkey check in the last 10 minutes; without passkeys, a sign-in in the last 10 minutes. */
   private async requireRecent(a: AuthContext, needPasskey: boolean): Promise<void> {

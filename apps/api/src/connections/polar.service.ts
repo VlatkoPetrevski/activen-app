@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { ConnectionDto } from "@activen/contracts";
 import type { Repositories, VendorConnection } from "@activen/db";
+import type { VendorProfile } from "@activen/domain";
 import { ImportError, parseActivityFile } from "@activen/importers";
 import {
   BadGatewayException,
@@ -13,7 +14,7 @@ import {
 import type { AppConfig } from "../config.js";
 import { ImportService } from "../imports/import.service.js";
 import { APP_CONFIG, POLAR_CLIENT, REPOSITORIES, TOKEN_CIPHER } from "../tokens.js";
-import { PolarError, type PolarClient } from "./polar.client.js";
+import { PolarError, type PolarClient, type PolarUserInfo } from "./polar.client.js";
 import {
   polarRecharge,
   polarSleep,
@@ -164,6 +165,7 @@ export class PolarService {
       }
     }
     await this.repos.connections.remove(userId, "polar");
+    await this.repos.profiles.deleteVendorProfile(userId, "polar");
   }
 
   /** HMAC-SHA256 of the raw body with the webhook secret, hex (constant-time comparison). */
@@ -252,6 +254,7 @@ export class PolarService {
         else result.skipped += 1;
       }
       result.mornings = await this.storeMornings(connection.userId, polar, token);
+      await this.storeProfile(connection, polar, token);
       await this.repos.connections.markSynced(connection.id);
     } catch (err) {
       await this.repos.connections.markSynced(
@@ -261,6 +264,24 @@ export class PolarService {
       throw err;
     }
     return result;
+  }
+
+  /**
+   * What Polar Flow knows about the athlete (name, birth date, sex, height, weight) fills the
+   * gaps in the ActiveN profile. Best effort: a failure here never fails the sync.
+   */
+  private async storeProfile(
+    connection: VendorConnection,
+    polar: PolarClient,
+    token: string,
+  ): Promise<void> {
+    if (!connection.externalUserId) return;
+    try {
+      const info = await polar.userInfo(token, connection.externalUserId);
+      if (info) await this.repos.profiles.saveVendorProfile(connection.userId, polarProfile(info));
+    } catch (err) {
+      this.log.warn(`Polar user info: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   /** Downloads one exercise's FIT and stores it as a Polar source; false when unreadable. */
@@ -284,4 +305,21 @@ export class PolarService {
       throw err;
     }
   }
+}
+
+/** Polar user info as a vendor profile (Polar reports no max or resting HR here). */
+export function polarProfile(info: PolarUserInfo): VendorProfile {
+  const gender = info.gender?.toUpperCase();
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  return {
+    vendor: "polar",
+    givenName: info["first-name"] ?? null,
+    familyName: info["last-name"] ?? null,
+    birthDate: info.birthdate && /^\d{4}-\d{2}-\d{2}$/.test(info.birthdate) ? info.birthdate : null,
+    sex: gender === "MALE" ? "male" : gender === "FEMALE" ? "female" : null,
+    heightCm: num(info.height),
+    weightKg: num(info.weight),
+    maxHeartRate: null,
+    restingHeartRate: null,
+  };
 }

@@ -52,7 +52,7 @@ describe("section explanations (the discreet i)", () => {
     expect(section).toHaveAttribute("aria-expanded", "false");
     expect(info).toHaveAttribute("aria-expanded", "true");
     const pop = screen.getByRole("dialog", { name: "HR зони" });
-    expect(within(pop).getByText(/Прво се земаат од апликацијата на саатот/)).toBeInTheDocument();
+    expect(within(pop).getByText(/зоните од апликацијата на саатот/)).toBeInTheDocument();
     // The terms stay in English; their meaning is translated.
     expect(within(pop).getByText("AeT")).toBeInTheDocument();
     expect(within(pop).getByText(/Аеробен праг/)).toBeInTheDocument();

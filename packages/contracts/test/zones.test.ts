@@ -1,4 +1,4 @@
-import { DEFAULT_ATHLETE_SETTINGS } from "@activen/domain";
+import { DEFAULT_ATHLETE_SETTINGS, type VendorProfile } from "@activen/domain";
 import { describe, expect, it } from "vitest";
 import { hrZonesView, lowerBoundsFromMax, manualZones } from "../src/zones.js";
 
@@ -31,5 +31,38 @@ describe("heart-rate zones view", () => {
     });
     expect(aged).toMatchObject({ origin: "garmin_default", maxHeartRate: 180, source: null });
     expect(aged.zones).toHaveLength(5);
+  });
+});
+
+const polar: VendorProfile = {
+  vendor: "polar",
+  givenName: null,
+  familyName: null,
+  birthDate: "1990-06-01",
+  sex: null,
+  heightCm: null,
+  weightKg: null,
+  maxHeartRate: 188,
+  restingHeartRate: 47,
+};
+
+describe("heart-rate zones view with a connected app", () => {
+  it("takes max and resting HR from a connected app when none is entered", () => {
+    const view = hrZonesView([], "2026-12-22", DEFAULT_ATHLETE_SETTINGS, [polar]);
+    expect(view.anchors.maxHeartRate).toEqual({ value: 188, source: "polar" });
+    expect(view.anchors.restingHeartRate).toEqual({ value: 47, source: "polar" });
+    expect(view.anchors.lthr).toEqual({ value: null, source: null });
+    expect(view.maxHeartRate).toBe(188);
+    expect(view.origin).toBe("garmin_default");
+    expect(view.zones.map((z) => z.minBpm)).toEqual([null, 113, 132, 150, 169]);
+    expect(view.basis).toBe("max");
+  });
+
+  it("prefers entered values and estimates max HR from the app's birth date", () => {
+    const settings = { ...DEFAULT_ATHLETE_SETTINGS, restingHeartRate: 52, lthr: 170 };
+    const view = hrZonesView([], "2026-12-22", settings, [{ ...polar, maxHeartRate: null }]);
+    expect(view.anchors.restingHeartRate).toEqual({ value: 52, source: "own" });
+    expect(view.anchors.lthr).toEqual({ value: 170, source: "own" });
+    expect(view.maxHeartRate).toBe(184); // 220 − 36
   });
 });

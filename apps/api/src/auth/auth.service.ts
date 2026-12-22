@@ -259,6 +259,36 @@ export class AuthService {
     return this.firstStepDone(await this.repos.users.get(userId), false, userAgent, "password");
   }
 
+  /**
+   * Signed in: changes the password (the current one must be given) or, for an account without
+   * one, sets it. Every other device is signed out. A wrong current password counts towards the
+   * lockout like a failed sign-in and answers 401 `invalid_credentials`.
+   */
+  async changePassword(
+    userId: string,
+    sessionId: string,
+    input: { current?: string | undefined; password: string },
+  ): Promise<void> {
+    const user = await this.repos.users.get(userId);
+    const credential = await this.repos.passwords.get(userId);
+    if (credential) {
+      if (credential.lockedUntil || !input.current) throw new AuthError("invalid_credentials");
+      if (!(await this.hasher.verify(credential.hash, input.current))) {
+        if (await this.repos.passwords.recordFailure(userId)) await this.lockedNotice(userId);
+        throw new AuthError("invalid_credentials");
+      }
+    }
+    this.checkPassword(input.password, user.email ?? "");
+    await this.repos.passwords.set(userId, await this.hasher.hash(input.password));
+    await this.repos.sessions.revokeAll(userId, sessionId, "password_changed");
+    await this.repos.security.record(userId, credential ? "password_changed" : "password_set", {});
+  }
+
+  /** True when the account has a password (the profile offers "change" instead of "set"). */
+  async hasPassword(userId: string): Promise<boolean> {
+    return (await this.repos.passwords.get(userId)) !== null;
+  }
+
   private webUrl(path: string, token: string): string {
     const url = new URL(path, this.config.PUBLIC_WEB_URL.replace(/\/?$/, "/"));
     url.hash = `token=${token}`; // fragment: never sent to servers or written to access logs

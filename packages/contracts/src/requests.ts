@@ -2,7 +2,14 @@
  * Request bodies and queries, validated on the server and reused by clients for forms.
  * Field names follow the domain (Garmin) vocabulary.
  */
-import { ACTIVITY_TYPES, VENDORS, isLocalDate } from "@activen/domain";
+import {
+  ACTIVITY_TYPES,
+  APPEARANCES,
+  SEXES,
+  VENDORS,
+  ZONE_BASES,
+  isLocalDate,
+} from "@activen/domain";
 import { z } from "zod";
 import { CONSENT_SCOPES } from "./constants.js";
 import { isStartTime } from "./imports.js";
@@ -56,6 +63,10 @@ export const PasswordForgot = z.object({
   email: z.string().min(3).max(254),
   locale: z.string().max(35).optional(),
 });
+/** Change (or, for a Google-only account, set) the password while signed in. */
+export const PasswordChange = z
+  .object({ current: z.string().max(256).optional(), password: Password })
+  .strict();
 export const PasswordReset = z.object({
   token: z.string().min(20).max(128),
   password: Password,
@@ -107,7 +118,23 @@ export const SecurityPut = z.object({ requirePasskey: z.boolean() }).strict();
 
 // --- Profile -------------------------------------------------------------------------------------
 
-export const ProfilePatch = z.object({ displayName: z.string().min(1).max(100) });
+export const DisplayNamePatch = z.object({ displayName: z.string().min(1).max(100) });
+
+const personName = z.string().trim().max(60).nullable();
+
+/** Name and personal data; omitted fields keep their value, `null` clears one (the app's shows). */
+export const ProfilePatch = z
+  .object({
+    displayName: z.string().min(1).max(100),
+    givenName: personName,
+    familyName: personName,
+    birthDate: z.iso.date().nullable(),
+    sex: z.enum(SEXES).nullable(),
+    heightCm: z.number().min(100).max(250).nullable(),
+    weightKg: z.number().min(30).max(250).nullable(),
+  })
+  .partial()
+  .strict();
 
 type SourceVendor = Exclude<(typeof VENDORS)[number], "manual">;
 const sourceVendors = VENDORS.filter((v) => v !== "manual") as [SourceVendor, ...SourceVendor[]];
@@ -134,6 +161,11 @@ export const SettingsPatch = z
         time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "HH:MM"),
       })
       .strict(),
+    appearance: z.enum(APPEARANCES),
+    restingHeartRate: z.number().int().min(25).max(120).nullable(),
+    lthr: z.number().int().min(100).max(230).nullable(),
+    zoneBasis: z.enum(ZONE_BASES),
+    zoneValues: z.array(z.number().min(0).max(250)).length(4).nullable(),
   })
   .partial()
   .strict();
@@ -272,6 +304,9 @@ export const HrZonesPut = z
       .array(z.number().int().min(60).max(240))
       .length(4)
       .refine((b) => b.every((v, i) => i === 0 || v > (b[i - 1] ?? 0)), "bounds must rise"),
+    /** How the zones were entered (Garmin "Based on"), kept so the form reopens the same way. */
+    basis: z.enum(ZONE_BASES).optional(),
+    values: z.array(z.number().min(0).max(250)).length(4).optional(),
   })
   .strict();
 

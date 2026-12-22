@@ -12,7 +12,10 @@ import type {
   PeriodSummary,
   PlanEntry,
   PlanLink,
+  Sex,
+  Sourced,
   Vendor,
+  ZoneBasis,
 } from "@activen/domain";
 
 export type Role = "athlete" | "coach" | "admin";
@@ -41,6 +44,20 @@ export interface SessionDto {
   expiresAt: IsoDateTime;
   userAgent: string | null;
   current: boolean;
+}
+
+/** Profile › personal data: each value with where it came from (own entry or a connected app). */
+export interface ProfileDto {
+  givenName: Sourced<string>;
+  familyName: Sourced<string>;
+  birthDate: Sourced<LocalDate>;
+  sex: Sourced<Sex>;
+  heightCm: Sourced<number>;
+  weightKg: Sourced<number>;
+  /** Version of the profile photo (changes with every upload); null when there is none. */
+  avatar: string | null;
+  /** True when the account has a password (change it) — otherwise one can be set. */
+  hasPassword: boolean;
 }
 
 export interface MeDto {
@@ -356,6 +373,15 @@ export interface HrZonesDto {
   maxHeartRate: number | null;
   /** True when the chosen source had no zones and another one was used. */
   fellBack: boolean;
+  /** The heart rates zones are built from, entered here or reported by an app. */
+  anchors: {
+    maxHeartRate: Sourced<number>;
+    restingHeartRate: Sourced<number>;
+    lthr: Sourced<number>;
+  };
+  /** How own zones are entered (Garmin "Based on") and the four values as entered. */
+  basis: ZoneBasis;
+  values: number[] | null;
 }
 
 /** A passkey of the signed-in person (never the key itself). */

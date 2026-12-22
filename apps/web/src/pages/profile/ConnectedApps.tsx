@@ -1,6 +1,6 @@
 import type { ConnectionDto } from "@activen/contracts";
 import type { MessageKey } from "@activen/i18n";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useApi } from "../../api/ApiContext.js";
@@ -34,7 +34,7 @@ function relative(
   return f.date(iso.slice(0, 10), "long");
 }
 
-function AppRow({ connection }: { connection: ConnectionDto }) {
+export function AppRow({ connection }: { connection: ConnectionDto }) {
   const api = useApi();
   const { t, f } = useI18n();
   const ask = useConfirm();
@@ -149,28 +149,15 @@ function AppRow({ connection }: { connection: ConnectionDto }) {
   );
 }
 
-/** Connected apps: the best source, workouts arrive by themselves after the watch syncs. */
-export function ConnectedApps({ result }: { result: PolarResult | null }) {
-  const api = useApi();
+/** The outcome of an app's approval page, when the browser comes back to the profile. */
+export function ConnectResult({ result }: { result: PolarResult }) {
   const { t } = useI18n();
-  const query = useQuery({ queryKey: ["me", "connections"], queryFn: () => api.connections() });
   return (
-    <div className="stack" style={{ gap: 6 }}>
-      <h3 className="sub-label">{t("sources.apps")}</h3>
-      {result && (
-        <div
-          className={`alert ${result === "connected" ? "success" : "error"}`}
-          role={result === "connected" ? "status" : "alert"}
-        >
-          {t(`sources.result.${result}` as MessageKey)}
-        </div>
-      )}
-      <ul className="list" style={{ padding: 0, margin: 0, listStyle: "none" }}>
-        {(query.data ?? []).map((c) => (
-          <AppRow key={c.vendor} connection={c} />
-        ))}
-      </ul>
-      <p className="small muted">{t("sources.appsHint")}</p>
+    <div
+      className={`alert ${result === "connected" ? "success" : "error"}`}
+      role={result === "connected" ? "status" : "alert"}
+    >
+      {t(`sources.result.${result}` as MessageKey)}
     </div>
   );
 }

@@ -49,6 +49,7 @@ import {
   HR_ZONE_COLORS,
   manualZones,
   type HrZonesDto,
+  type ProfileDto,
   ENTERED_MARK,
   type ManualActivityInput,
   type ConnectionDto,
@@ -68,6 +69,11 @@ import {
   type AthleteSettings,
   type LocalDate,
   type WellnessRecord,
+  personalProblems,
+  pickSourced,
+  type PersonalProfile,
+  type VendorProfile,
+  type ZoneBasis,
 } from "@activen/domain";
 import { createTranslator, type MessageKey } from "@activen/i18n";
 import {
@@ -77,6 +83,7 @@ import {
   type FeedbackInput,
   type GoalInput,
   type PlanInput,
+  type PersonalInput,
   type PlanPatch,
   type SettingsInput,
 } from "./api.js";
@@ -102,7 +109,24 @@ interface DemoAthlete {
   zoneProfiles?: HrZoneProfile[];
   /** Undefined until first read: then the seeded goal (or null). */
   goal?: GoalRowDemo | null;
+  /** Personal data entered in the demo, and the photo (a blob URL kept for this visit). */
+  personal?: PersonalProfile;
+  avatar?: { version: string; url: string } | null;
+  passwordSet?: boolean;
 }
+
+/** What the demo watch (a Garmin) reports about the signed-in athlete. */
+const DEMO_GARMIN_PROFILE: VendorProfile = {
+  vendor: "garmin",
+  givenName: null,
+  familyName: null,
+  birthDate: "1988-04-17",
+  sex: "male",
+  heightCm: 179,
+  weightKg: 73.4,
+  maxHeartRate: 186,
+  restingHeartRate: 48,
+};
 
 interface GoalRowDemo {
   text: string;
@@ -1013,9 +1037,87 @@ export class DemoApi implements Api {
   };
   hrZones = async (): Promise<HrZonesDto> => {
     const a = this.me_();
-    return this.delay(hrZonesView(this.zoneProfilesOf(a), this.today(), a.settings));
+    return this.delay(
+      hrZonesView(this.zoneProfilesOf(a), this.today(), a.settings, this.vendorProfilesOf(a)),
+    );
   };
-  saveHrZones = async (lowerBounds: number[]): Promise<HrZonesDto> => {
+  private vendorProfilesOf(a: DemoAthlete): VendorProfile[] {
+    const [first, ...rest] = a.name.split(" ");
+    return a.id === COACH.id
+      ? []
+      : [{ ...DEMO_GARMIN_PROFILE, givenName: first ?? null, familyName: rest.join(" ") || null }];
+  }
+  profile = async (): Promise<ProfileDto> => {
+    const a = this.me_();
+    const own = a.personal ?? {
+      givenName: null,
+      familyName: null,
+      sex: null,
+      heightCm: null,
+      weightKg: null,
+    };
+    const vendors = this.vendorProfilesOf(a);
+    const pick = <T>(value: T | null, get: (v: VendorProfile) => T | null) =>
+      pickSourced(value, vendors, a.settings.sourcePriority, get);
+    return this.delay({
+      givenName: pick(own.givenName, (v) => v.givenName),
+      familyName: pick(own.familyName, (v) => v.familyName),
+      birthDate: pick(a.settings.birthDate, (v) => v.birthDate),
+      sex: pick(own.sex, (v) => v.sex),
+      heightCm: pick(own.heightCm, (v) => v.heightCm),
+      weightKg: pick(own.weightKg, (v) => v.weightKg),
+      avatar: a.avatar?.version ?? null,
+      hasPassword: a.passwordSet ?? false,
+    });
+  };
+  savePersonal = async (patch: PersonalInput): Promise<ProfileDto> => {
+    const a = this.me_();
+    const { displayName, birthDate, ...rest } = patch;
+    if (displayName !== undefined) a.name = displayName.trim();
+    if (birthDate !== undefined) a.settings = { ...a.settings, birthDate };
+    const clean = Object.fromEntries(
+      Object.entries(rest).filter(([, v]) => v !== undefined),
+    ) as Partial<PersonalProfile>;
+    if (personalProblems({ ...clean, birthDate: birthDate ?? null }).length)
+      throw new ApiError(422, "Invalid profile data");
+    a.personal = {
+      ...(a.personal ?? {
+        givenName: null,
+        familyName: null,
+        sex: null,
+        heightCm: null,
+        weightKg: null,
+      }),
+      ...clean,
+    };
+    return this.profile();
+  };
+  uploadAvatar = async (photo: Blob): Promise<ProfileDto> => {
+    const a = this.me_();
+    if (a.avatar) URL.revokeObjectURL(a.avatar.url);
+    a.avatar = { version: Date.now().toString(16), url: URL.createObjectURL(photo) };
+    return this.profile();
+  };
+  removeAvatar = async (): Promise<ProfileDto> => {
+    const a = this.me_();
+    if (a.avatar) URL.revokeObjectURL(a.avatar.url);
+    a.avatar = null;
+    return this.profile();
+  };
+  avatarUrl = async (version: string) => {
+    const a = this.me_();
+    return a.avatar?.version === version ? a.avatar.url : null;
+  };
+  changePassword = async (input: { current?: string; password: string }) => {
+    const a = this.me_();
+    if (a.passwordSet && !input.current) throw new ApiError(401, "invalid_credentials");
+    a.passwordSet = true;
+    await this.delay(undefined);
+  };
+  saveHrZones = async (
+    lowerBounds: number[],
+    entered?: { basis: ZoneBasis; values: number[] },
+  ): Promise<HrZonesDto> => {
     const a = this.me_();
     const profiles = this.zoneProfilesOf(a);
     const version = profiles.filter((p) => p.source === "manual").length + 1;
@@ -1031,7 +1133,11 @@ export class DemoApi implements Api {
         zones: manualZones(lowerBounds),
       },
     ];
-    a.settings = { ...a.settings, hrZones: { mode: "manual" } };
+    a.settings = {
+      ...a.settings,
+      hrZones: { mode: "manual" },
+      ...(entered ? { zoneBasis: entered.basis, zoneValues: entered.values } : {}),
+    };
     return this.hrZones();
   };
   private zoneProfilesOf(a: DemoAthlete): HrZoneProfile[] {
@@ -1340,7 +1446,9 @@ export class DemoApi implements Api {
   };
   athleteHrZones = async (athleteId: string): Promise<HrZonesDto> => {
     const a = this.athlete(athleteId);
-    return this.delay(hrZonesView(this.zoneProfilesOf(a), this.today(), a.settings));
+    return this.delay(
+      hrZonesView(this.zoneProfilesOf(a), this.today(), a.settings, this.vendorProfilesOf(a)),
+    );
   };
   saveAthleteGoal = async (athleteId: string, input: GoalInput) =>
     this.delay(this.setGoal(this.athlete(athleteId), input, { id: COACH.id, name: COACH.name }));

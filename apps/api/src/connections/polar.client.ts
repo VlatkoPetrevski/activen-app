@@ -6,6 +6,16 @@
  */
 import type { PolarNight, PolarRecharge } from "./polar-wellness.js";
 
+/** AccessLink user information (only the fields ActiveN reads). */
+export interface PolarUserInfo {
+  "first-name"?: string;
+  "last-name"?: string;
+  birthdate?: string;
+  gender?: string;
+  weight?: number;
+  height?: number;
+}
+
 export interface PolarExercise {
   id: string;
   upload_time?: string;
@@ -93,6 +103,17 @@ export class PolarClient {
     const res = await this.call(token, "DELETE", `/v3/users/${encodeURIComponent(polarUserId)}`);
     if (!res.ok && res.status !== 404)
       throw new PolarError(res.status, `Delete failed (${res.status})`);
+  }
+
+  /**
+   * The user's basic information (AccessLink `GET /v3/users/{user-id}`): name, birth date,
+   * gender, weight and height as entered in Polar Flow. Null when Polar has none for us.
+   */
+  async userInfo(token: string, polarUserId: string): Promise<PolarUserInfo | null> {
+    const res = await this.call(token, "GET", `/v3/users/${encodeURIComponent(polarUserId)}`);
+    if (res.status === 204 || res.status === 404) return null;
+    if (!res.ok) throw new PolarError(res.status, `User info failed (${res.status})`);
+    return (await res.json()) as PolarUserInfo;
   }
 
   async listExercises(token: string): Promise<PolarExercise[]> {

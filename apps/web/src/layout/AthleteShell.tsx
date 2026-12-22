@@ -2,7 +2,7 @@ import { initials } from "../lib/dates.js";
 import { NavLink, Outlet } from "react-router";
 import { useMe } from "../auth/AuthContext.js";
 import { useI18n } from "../i18n/I18nContext.js";
-import { Avatar } from "../ui/Avatar.js";
+import { Avatar, useOwnPhoto } from "../ui/Avatar.js";
 import { Icon, type IconName } from "../ui/Icon.js";
 import { DemoBanner } from "./DemoBanner.js";
 import { useMemo } from "react";
@@ -39,6 +39,7 @@ export function Brand() {
 export function AthleteShell() {
   const { t } = useI18n();
   const me = useMe();
+  const photo = useOwnPhoto();
   const isCoach = me.user.roles.includes("coach");
   const api = useApi();
   // Named paces in the athlete's plan ("M pace") get the numbers of their goal on every screen.
@@ -82,7 +83,7 @@ export function AthleteShell() {
                   aria-label={`${t("nav.profile")} ${initials(me.user.displayName)}`}
                   style={{ textDecoration: "none" }}
                 >
-                  <Avatar name={me.user.displayName} />
+                  <Avatar name={me.user.displayName} src={photo} />
                 </NavLink>
               </div>
             </div>

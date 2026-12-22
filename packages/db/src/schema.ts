@@ -3,7 +3,7 @@
  * (Garmin) vocabulary. Timestamps are `timestamptz`; calendar dates are `date` in the athlete's
  * timezone; vendor instants keep Garmin's Unix seconds.
  */
-import { VENDORS, type WorkoutStructure } from "@activen/domain";
+import { APPEARANCES, SEXES, VENDORS, ZONE_BASES, type WorkoutStructure } from "@activen/domain";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -18,6 +18,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  real,
   smallint,
   text,
   timestamp,
@@ -278,6 +279,11 @@ export const athleteSettings = pgTable(
     sleepNeedMinutes: smallint("sleep_need_minutes").notNull().default(480),
     briefingReminder: boolean("briefing_reminder").notNull().default(false),
     briefingTime: text("briefing_time").notNull().default("07:00"),
+    appearance: text("appearance", { enum: APPEARANCES }).notNull().default("auto"),
+    restingHeartRate: smallint("resting_heart_rate"),
+    lthr: smallint("lthr"),
+    zoneBasis: text("zone_basis", { enum: ZONE_BASES }).notNull().default("max"),
+    zoneValues: real("zone_values").array(),
     updatedAt: updatedAt(),
   },
   (t) => [
@@ -294,7 +300,71 @@ export const athleteSettings = pgTable(
       "athlete_settings_max_hr_ck",
       sql`${t.maxHeartRate} is null or ${t.maxHeartRate} between 100 and 250`,
     ),
+    check(
+      "athlete_settings_appearance_ck",
+      sql`${t.appearance} in ('auto', 'light', 'dark', 'sun')`,
+    ),
+    check("athlete_settings_zone_basis_ck", sql`${t.zoneBasis} in ('bpm', 'max', 'hrr', 'lthr')`),
+    check(
+      "athlete_settings_resting_hr_ck",
+      sql`${t.restingHeartRate} is null or ${t.restingHeartRate} between 25 and 120`,
+    ),
+    check("athlete_settings_lthr_ck", sql`${t.lthr} is null or ${t.lthr} between 100 and 230`),
+    check(
+      "athlete_settings_zone_values_ck",
+      sql`${t.zoneValues} is null or cardinality(${t.zoneValues}) = 4`,
+    ),
   ],
+);
+
+/** Personal data entered in ActiveN (vendor data only fills the gaps; see vendor_profiles). */
+export const userProfiles = pgTable(
+  "user_profiles",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    givenName: text("given_name"),
+    familyName: text("family_name"),
+    sex: text("sex", { enum: SEXES }),
+    heightCm: real("height_cm"),
+    weightKg: real("weight_kg"),
+    /** File store key of the profile photo (256 px WebP, metadata stripped). */
+    avatarKey: text("avatar_key"),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("user_profiles_sex_ck", sql`${t.sex} is null or ${t.sex} in ('female', 'male', 'other')`),
+    check(
+      "user_profiles_height_ck",
+      sql`${t.heightCm} is null or ${t.heightCm} between 100 and 250`,
+    ),
+    check(
+      "user_profiles_weight_ck",
+      sql`${t.weightKg} is null or ${t.weightKg} between 30 and 250`,
+    ),
+  ],
+);
+
+/** What each connected app reports about the athlete (refreshed on connect and sync). */
+export const vendorProfiles = pgTable(
+  "vendor_profiles",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    vendor: vendorEnum("vendor").notNull(),
+    givenName: text("given_name"),
+    familyName: text("family_name"),
+    birthDate: date("birth_date", { mode: "string" }),
+    sex: text("sex", { enum: SEXES }),
+    heightCm: real("height_cm"),
+    weightKg: real("weight_kg"),
+    maxHeartRate: smallint("max_heart_rate"),
+    restingHeartRate: smallint("resting_heart_rate"),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.vendor] })],
 );
 
 // --- Vendor data ----------------------------------------------------------------------------------

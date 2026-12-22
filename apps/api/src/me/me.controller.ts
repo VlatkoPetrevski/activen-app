@@ -5,7 +5,7 @@ import {
   LinkEmailStart,
   LinkEmailVerify,
   LinkIdToken,
-  ProfilePatch,
+  DisplayNamePatch,
   SelfServiceRole as RoleParam,
   SettingsPatch,
   HrZonesPut,
@@ -67,10 +67,10 @@ export class MeController {
 
   @Patch()
   @ApiOperation({ summary: "Update the profile" })
-  @ApiZodBody(ProfilePatch)
+  @ApiZodBody(DisplayNamePatch)
   updateProfile(
     @CurrentAuth() a: AuthContext,
-    @ValidBody(ProfilePatch) body: z.output<typeof ProfilePatch>,
+    @ValidBody(DisplayNamePatch) body: z.output<typeof DisplayNamePatch>,
   ) {
     return this.repos.users.updateProfile(a.userId, body);
   }
@@ -163,7 +163,12 @@ export class MeController {
   async hrZones(@CurrentAuth() a: AuthContext): Promise<HrZonesDto> {
     const settings = await this.repos.settings.get(a.userId);
     const today = localDateOf(new Date().toISOString(), settings.timeZone);
-    return hrZonesView(await this.repos.hrZones.list(a.userId), today, settings);
+    return hrZonesView(
+      await this.repos.hrZones.list(a.userId),
+      today,
+      settings,
+      await this.repos.profiles.vendorProfiles(a.userId),
+    );
   }
 
   @Put("hr-zones")
@@ -187,8 +192,15 @@ export class MeController {
     const next = await this.repos.settings.save(a.userId, {
       ...settings,
       hrZones: { mode: "manual" },
+      ...(body.basis ? { zoneBasis: body.basis } : {}),
+      ...(body.values ? { zoneValues: body.values } : {}),
     });
-    return hrZonesView(await this.repos.hrZones.list(a.userId), today, next);
+    return hrZonesView(
+      await this.repos.hrZones.list(a.userId),
+      today,
+      next,
+      await this.repos.profiles.vendorProfiles(a.userId),
+    );
   }
 
   @Get("identities")

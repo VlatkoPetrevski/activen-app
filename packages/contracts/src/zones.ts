@@ -1,12 +1,14 @@
 import {
   estimatedMaxHeartRate,
   GARMIN_HR_ZONE_TEMPLATE,
+  pickSourced,
   resolveHrZones,
   zonesFromLowerBounds,
   type AthleteSettings,
   type HrZone,
   type HrZoneProfile,
   type LocalDate,
+  type VendorProfile,
 } from "@activen/domain";
 import type { HrZonesDto } from "./responses.js";
 
@@ -41,23 +43,55 @@ function ageOn(birthDate: LocalDate, date: LocalDate): number {
   return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
 }
 
-/** What the profile shows: the zones in use on `date`, their origin, and the max HR used. */
+/** The heart rates zones are built from: entered here first, then a connected app. */
+export function zoneAnchors(
+  settings: AthleteSettings,
+  vendors: readonly VendorProfile[] = [],
+): HrZonesDto["anchors"] {
+  const pick = (own: number | null, get: (v: VendorProfile) => number | null) =>
+    pickSourced(own, vendors, settings.sourcePriority, get);
+  return {
+    maxHeartRate: pick(settings.maxHeartRate, (v) => v.maxHeartRate),
+    restingHeartRate: pick(settings.restingHeartRate, (v) => v.restingHeartRate),
+    lthr: pick(settings.lthr, () => null),
+  };
+}
+
+/**
+ * What the profile shows: the zones in use on `date`, their origin, the max HR used, and the
+ * anchors and basis for own zones. A max HR or birth date from a connected app counts too.
+ */
 export function hrZonesView(
   profiles: readonly HrZoneProfile[],
   date: LocalDate,
   settings: AthleteSettings,
+  vendors: readonly VendorProfile[] = [],
 ): HrZonesDto {
-  const resolved = resolveHrZones(profiles, date, settings);
+  const anchors = zoneAnchors(settings, vendors);
+  const birthDate = pickSourced(
+    settings.birthDate,
+    vendors,
+    settings.sourcePriority,
+    (v) => v.birthDate,
+  ).value;
+  const effective = { ...settings, maxHeartRate: anchors.maxHeartRate.value, birthDate };
+  const resolved = resolveHrZones(profiles, date, effective);
   const maxHeartRate =
-    settings.maxHeartRate ??
-    (settings.birthDate ? estimatedMaxHeartRate(ageOn(settings.birthDate, date)) : null);
+    anchors.maxHeartRate.value ??
+    (birthDate ? estimatedMaxHeartRate(ageOn(birthDate, date)) : null);
+  const common = {
+    maxHeartRate,
+    anchors,
+    basis: settings.zoneBasis,
+    values: settings.zoneValues ? [...settings.zoneValues] : null,
+  };
   if (!resolved)
-    return { zones: [], origin: "garmin_default", source: null, maxHeartRate, fellBack: false };
+    return { zones: [], origin: "garmin_default", source: null, fellBack: false, ...common };
   return {
     zones: resolved.zones,
     origin: resolved.origin,
     source: resolved.profile?.source ?? null,
-    maxHeartRate,
     fellBack: resolved.fellBack,
+    ...common,
   };
 }

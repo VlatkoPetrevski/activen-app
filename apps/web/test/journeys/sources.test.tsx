@@ -9,8 +9,10 @@ beforeEach(() => {
 
 async function openSources(user: Parameters<typeof nav>[0]) {
   await nav(user, /^Профил \S+$/);
-  await user.click(await screen.findByRole("button", { name: /^Извори на податоци/ }));
-  return screen.findByText("Поврзани апликации");
+  await user.click(await screen.findByRole("button", { name: /^Интеграции/ }));
+  // Each app is a tile; opening Polar's shows its connection.
+  await user.click(await screen.findByRole("button", { name: /^Polar/ }));
+  return screen.findByText("Главниот извор", { exact: false });
 }
 
 describe("connected apps", () => {
@@ -74,11 +76,11 @@ describe("connected apps", () => {
     ]);
     await asAthlete(user);
     await openSources(user);
-    const row = (await screen.findByText("Polar", { selector: "strong" })).closest(
-      "li",
-    )! as HTMLElement;
-    expect(within(row).getByText(/Наскоро/)).toBeInTheDocument();
-    expect(within(row).queryByRole("button", { name: /Поврзи/ })).toBeNull();
+    // The tile says so; the panel explains the way until then (FIT files) and connects nothing.
+    expect(screen.getByRole("button", { name: /^Polar/ })).toHaveTextContent("Наскоро");
+    const panel = screen.getByLabelText("Polar", { selector: "#vendor-panel" });
+    expect(within(panel).getByText(/извези FIT датотеки од Polar/)).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: /Поврзи/ })).toBeNull();
   });
 
   it("reports a failed start of the connection", async () => {

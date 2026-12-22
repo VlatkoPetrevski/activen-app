@@ -13,6 +13,7 @@ import { NotificationsRepository } from "./notifications.js";
 import { LoginTokensRepository, type LoginTokenPolicy } from "./login-tokens.js";
 import { PasswordsRepository, type PasswordLockoutPolicy } from "./passwords.js";
 import { PlansRepository } from "./plans.js";
+import { ProfilesRepository } from "./profiles.js";
 import { SessionsRepository, type SessionPolicy } from "./sessions.js";
 import { SettingsRepository } from "./settings.js";
 import { SyncEventsRepository } from "./sync-events.js";
@@ -22,6 +23,7 @@ import { WellnessRepository } from "./wellness.js";
 export interface Repositories {
   users: UsersRepository;
   settings: SettingsRepository;
+  profiles: ProfilesRepository;
   activities: ActivitiesRepository;
   activityFiles: ActivityFilesRepository;
   hrZones: HrZonesRepository;
@@ -51,6 +53,7 @@ export function createRepositories(db: Db, options: RepositoryOptions = {}): Rep
   return {
     users: new UsersRepository(db),
     settings: new SettingsRepository(db),
+    profiles: new ProfilesRepository(db),
     activities: new ActivitiesRepository(db),
     activityFiles: new ActivityFilesRepository(db),
     hrZones: new HrZonesRepository(db),

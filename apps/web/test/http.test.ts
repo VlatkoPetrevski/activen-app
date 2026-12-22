@@ -245,3 +245,53 @@ describe("HttpApi", () => {
     });
   });
 });
+
+describe("HttpApi › profile", () => {
+  it("reads and saves personal data, changes the password and keeps the zone basis", async () => {
+    const { fn, calls } = fake([
+      () => json(200, { avatar: null }),
+      () => json(200, { avatar: null }),
+      () => new Response(null, { status: 204 }),
+      () => json(200, { zones: [] }),
+    ]);
+    const api = new HttpApi("", fn);
+    await api.profile();
+    await api.savePersonal({ weightKg: 70 });
+    await api.changePassword({ current: "a", password: "b" });
+    await api.saveHrZones([120, 130, 140, 150], { basis: "hrr", values: [60, 70, 80, 90] });
+    expect(calls.map((c) => `${c.init.method} ${c.url}`)).toEqual([
+      "GET /v1/me/profile",
+      "PATCH /v1/me/profile",
+      "POST /v1/me/password",
+      "PUT /v1/me/hr-zones",
+    ]);
+    expect(JSON.parse(String(calls[3]!.init.body))).toEqual({
+      lowerBounds: [120, 130, 140, 150],
+      basis: "hrr",
+      values: [60, 70, 80, 90],
+    });
+  });
+
+  it("uploads the photo as multipart, removes it, and reads it as a blob URL (refreshing once)", async () => {
+    const created = vi.fn(() => "blob:photo");
+    const original = URL.createObjectURL;
+    URL.createObjectURL = created;
+    const { fn, calls } = fake([
+      () => json(200, { avatar: "abc" }),
+      () => json(200, { avatar: null }),
+      () => json(401, {}),
+      () => json(200, { accessToken: "at-9" }),
+      () => new Response("webp", { status: 200, headers: { "Content-Type": "image/webp" } }),
+      () => json(404, {}),
+    ]);
+    const api = new HttpApi("", fn);
+    await api.uploadAvatar(new Blob(["x"], { type: "image/webp" }));
+    expect(calls[0]!.init.body).toBeInstanceOf(FormData);
+    expect(headers(calls[0]!)["Content-Type"]).toBeUndefined();
+    await api.removeAvatar();
+    expect(await api.avatarUrl("abc")).toBe("blob:photo");
+    expect(calls[4]!.url).toBe("/v1/me/avatar?v=abc");
+    expect(await api.avatarUrl("old")).toBeNull();
+    URL.createObjectURL = original;
+  });
+});

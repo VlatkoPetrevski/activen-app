@@ -25,6 +25,7 @@ import type {
   ImportsSummaryDto,
   ManualActivityInput,
   HrZonesDto,
+  ProfileDto,
   GoalDto,
   TeamInsightsDto,
   AdminOverviewDto,
@@ -33,7 +34,7 @@ import type {
   PasskeyDto,
   PasskeyChallengeDto,
 } from "@activen/contracts";
-import type { AthleteSettings, LocalDate, WorkoutStructure } from "@activen/domain";
+import type { AthleteSettings, LocalDate, WorkoutStructure, ZoneBasis } from "@activen/domain";
 import {
   ApiError,
   type Api,
@@ -42,6 +43,7 @@ import {
   type GoalInput,
   type PlanInput,
   type PlanPatch,
+  type PersonalInput,
   type SettingsInput,
 } from "./api.js";
 import type { Place } from "../lib/location.js";
@@ -229,6 +231,23 @@ export class HttpApi implements Api {
   me = () => this.request<MeDto>("GET", "/v1/me");
   updateProfile = (displayName: string) =>
     this.request<UserDto>("PATCH", "/v1/me", { displayName });
+  profile = () => this.request<ProfileDto>("GET", "/v1/me/profile");
+  savePersonal = (patch: PersonalInput) =>
+    this.request<ProfileDto>("PATCH", "/v1/me/profile", patch);
+  uploadAvatar = (photo: Blob) => {
+    const form = new FormData();
+    form.append("photo", photo, "photo.webp");
+    return this.request<ProfileDto>("PUT", "/v1/me/avatar", form);
+  };
+  removeAvatar = () => this.request<ProfileDto>("DELETE", "/v1/me/avatar");
+  avatarUrl = async (version: string) => {
+    let res = await this.raw("GET", `/v1/me/avatar?v=${encodeURIComponent(version)}`);
+    if (res.status === 401 && (await this.refresh()))
+      res = await this.raw("GET", `/v1/me/avatar?v=${encodeURIComponent(version)}`);
+    return res.ok ? URL.createObjectURL(await res.blob()) : null;
+  };
+  changePassword = (input: { current?: string; password: string }) =>
+    this.request<undefined>("POST", "/v1/me/password", input);
   updateSettings = (patch: SettingsInput) =>
     this.request<AthleteSettings>("PATCH", "/v1/me/settings", patch);
   addRole = async (role: "athlete" | "coach") =>
@@ -284,8 +303,8 @@ export class HttpApi implements Api {
   hrZones = () => this.request<HrZonesDto>("GET", "/v1/me/hr-zones");
   athleteHrZones = (athleteId: string) =>
     this.request<HrZonesDto>("GET", `/v1/coach/athletes/${athleteId}/hr-zones`);
-  saveHrZones = (lowerBounds: number[]) =>
-    this.request<HrZonesDto>("PUT", "/v1/me/hr-zones", { lowerBounds });
+  saveHrZones = (lowerBounds: number[], entered?: { basis: ZoneBasis; values: number[] }) =>
+    this.request<HrZonesDto>("PUT", "/v1/me/hr-zones", { lowerBounds, ...entered });
   createActivity = (input: ManualActivityInput) =>
     this.request<{ activityId: string }>("POST", "/v1/me/activities", input);
   imports = () => this.request<ImportsSummaryDto>("GET", "/v1/me/imports");

@@ -110,6 +110,30 @@ async def main():
         await a.get_by_role("checkbox", name=re.compile("Автоматски предлог")).uncheck(); await a.wait_for_timeout(1000)
         await a.reload(); await a.wait_for_timeout(2000)
         await expect(a.get_by_text("Автоматски предлог: исклучен")).to_be_visible(); step("setting persisted")
+        # My profile: personal data, a photo (cropped in the browser, stored without metadata) and
+        # the color scheme survive a reload.
+        await a.get_by_role("button", name=re.compile("^Лични податоци")).click()
+        await a.get_by_role("textbox", name=re.compile("^Тежина")).fill("71.5")
+        await a.get_by_role("button", name="Зачувај", exact=True).click()
+        await expect(a.get_by_text("Зачувано.")).to_be_visible()
+        import io
+        from PIL import Image as _Img
+        buf = io.BytesIO(); _Img.new("RGB", (640, 480), (40, 120, 200)).save(buf, "PNG")
+        await a.locator(".profile-photo input[type=file]").set_input_files(
+            {"name": "me.png", "mimeType": "image/png", "buffer": buf.getvalue()})
+        await a.get_by_role("button", name="Зачувај слика").click()
+        await expect(a.get_by_text("Сликата е зачувана.")).to_be_visible()
+        await a.get_by_role("button", name=re.compile("^Изглед и јазик")).click()
+        await a.locator("input[name=appearance][value=sun]").dispatch_event("click")
+        await a.wait_for_timeout(1000)
+        await a.reload(); await a.wait_for_timeout(2500)
+        assert await a.evaluate("document.documentElement.dataset.theme") == "sun", "theme not kept"
+        await expect(a.locator(".profile-photo img.avatar")).to_be_visible()
+        await expect(a.get_by_text(re.compile("71,5 kg"))).to_be_visible()
+        await a.get_by_role("button", name=re.compile("^Изглед и јазик")).click()
+        await a.locator("input[name=appearance][value=auto]").dispatch_event("click")
+        await a.wait_for_timeout(800)
+        step("profile: personal data, photo and theme persisted")
         # Sign out, then back in with the password; a wrong one gets the one plain message.
         await a.get_by_role("button", name=re.compile("Одјави се")).first.click()
         await expect(a.get_by_role("heading", name="Добредојде")).to_be_visible()

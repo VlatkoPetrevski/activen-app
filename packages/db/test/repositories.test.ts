@@ -106,8 +106,14 @@ describe("settings", () => {
       workoutSuggestions: false,
       sleepNeedMinutes: 450,
       briefingReminder: { enabled: true, time: "06:15" },
+      appearance: "sun",
+      restingHeartRate: 48,
+      lthr: 172,
+      zoneBasis: "hrr",
+      zoneValues: [60, 70, 80, 90],
     });
     expect(await repos().settings.get(u.id)).toEqual(saved);
+    expect(saved.appearance).toBe("sun");
     expect(saved.briefingReminder).toEqual({ enabled: true, time: "06:15" });
     expect(saved.workoutSuggestions).toBe(false);
     await repos().settings.save(u.id, { ...saved, hrZones: { mode: "manual" } });

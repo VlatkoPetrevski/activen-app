@@ -14,26 +14,77 @@ const ERROR = "Нешто тргна наопаку. Обиди се повто�
 describe("profile account", () => {
   it("renames, saves only real changes, and takes on the coach role", async () => {
     const { user, api } = start();
+    const save = vi.spyOn(api, "savePersonal");
     await asAthlete(user);
     await openProfile(user);
-    const nameRow = await screen.findByRole("button", { name: /^Име/ });
-    await user.click(nameRow);
-    const input = await screen.findByRole("textbox", { name: "Име" });
-    const save = screen.getAllByRole("button", { name: "Зачувај" })[0]!;
-    expect(save).toBeDisabled();
-    await user.clear(input);
-    await user.type(input, "   ");
-    expect(save).toBeDisabled();
+    const personal = await screen.findByRole("button", { name: /^Лични податоци/ });
+    await user.click(personal);
+    const input = await screen.findByRole("textbox", { name: "Име за приказ" });
+    // Nothing changed: nothing is sent.
+    await user.click(screen.getByRole("button", { name: "Зачувај" }));
+    expect(save).not.toHaveBeenCalled();
     await user.clear(input);
     await user.type(input, "Влатко П.");
-    await user.click(save);
-    await waitFor(() => expect(within(rowOf(nameRow)).getByText("Влатко П.")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Зачувај" }));
+    expect(save).toHaveBeenLastCalledWith({ displayName: "Влатко П." });
+    expect(await screen.findByRole("heading", { name: "Влатко П." })).toBeInTheDocument();
 
     const addRole = vi.spyOn(api, "addRole");
     await user.click(screen.getByRole("button", { name: /^Улоги/ }));
     await user.click(screen.getByRole("checkbox", { name: "Тренирам и спортисти" }));
     expect(addRole).toHaveBeenCalledWith("coach");
     expect(await screen.findAllByRole("link", { name: "Тренерски приказ" })).not.toHaveLength(0);
+  });
+
+  it("fills personal data from the watch, keeps own values first and clears back to the app's", async () => {
+    const { user, api } = start();
+    const save = vi.spyOn(api, "savePersonal");
+    await asAthlete(user);
+    await openProfile(user);
+    await user.click(await screen.findByRole("button", { name: /^Лични податоци/ }));
+    // The demo watch (Garmin) reports height and weight: shown as placeholders, marked "од Garmin".
+    const weight = await screen.findByRole("textbox", { name: /^Тежина/ });
+    await waitFor(() => expect(weight).toHaveAttribute("placeholder", "73.4"));
+    expect(screen.getAllByText("од Garmin").length).toBeGreaterThanOrEqual(3);
+    await user.type(weight, "71,5");
+    await user.selectOptions(screen.getByRole("combobox", { name: /^Пол/ }), "male");
+    await user.click(screen.getByRole("button", { name: "Зачувај" }));
+    expect(save).toHaveBeenLastCalledWith({ sex: "male", weightKg: 71.5 });
+    expect(await screen.findByText("Зачувано.")).toBeInTheDocument();
+    await waitFor(() => expect(weight).toHaveValue("71.5"));
+    await user.clear(weight);
+    await user.click(screen.getByRole("button", { name: "Зачувај" }));
+    expect(save).toHaveBeenLastCalledWith({ weightKg: null });
+    await waitFor(() => expect(weight).toHaveAttribute("placeholder", "73.4"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Зачувај" })).toBeEnabled());
+    // Implausible values are refused with the reason.
+    const height = screen.getByRole("textbox", { name: /^Висина/ });
+    await user.type(height, "20");
+    await user.click(screen.getByRole("button", { name: "Зачувај" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/висина 100–250 cm/);
+  });
+
+  it("changes the password with the current one, or sets a first one", async () => {
+    const { user, api } = start();
+    const change = vi.spyOn(api, "changePassword");
+    await asAthlete(user);
+    await openProfile(user);
+    const section = await screen.findByRole("button", { name: /^Лозинка/ });
+    await waitFor(() => expect(rowOf(section)).toHaveTextContent("Не е поставена"));
+    await user.click(section);
+    expect(screen.queryByLabelText("Сегашна лозинка")).toBeNull();
+    await user.type(screen.getByLabelText("Нова лозинка"), "zimsko trcanje po vodno");
+    await user.type(screen.getByLabelText("Повтори ја новата лозинка"), "zimsko trcanje");
+    await user.click(screen.getByRole("button", { name: "Постави лозинка" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("не се исти");
+    expect(change).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText("Повтори ја новата лозинка"), " po vodno");
+    await user.click(screen.getByRole("button", { name: "Постави лозинка" }));
+    expect(change).toHaveBeenLastCalledWith({ password: "zimsko trcanje po vodno" });
+    expect(await screen.findByText("Лозинката е зачувана.")).toBeInTheDocument();
+    // Now there is one: changing it needs the current password.
+    expect(await screen.findByLabelText("Сегашна лозинка")).toBeInTheDocument();
+    await waitFor(() => expect(rowOf(section)).toHaveTextContent("Поставена"));
   });
 
   it("never offers to remove the last sign-in method", async () => {
@@ -97,9 +148,10 @@ describe("profile account", () => {
 });
 
 describe("profile preferences", () => {
-  it("shows five colored zones from the watch, or the athlete's own; max HR and birth date", async () => {
+  it("shows the zones from the watch on one scale, and own zones the Garmin way", async () => {
     const { user, api } = start();
     const update = vi.spyOn(api, "updateSettings");
+    const saveZones = vi.spyOn(api, "saveHrZones");
     await asAthlete(user);
     await openProfile(user);
     const section = await screen.findByRole("button", { name: /^HR зони/ });
@@ -110,47 +162,71 @@ describe("profile preferences", () => {
       expect(screen.getByText(name)).toBeInTheDocument();
     expect(screen.getByText("129–144")).toBeInTheDocument();
     expect(screen.getByText("168+")).toBeInTheDocument();
+    // One scale with the watch's resting and max heart rate (from Garmin, editable).
+    const scale = screen.getByRole("figure", { name: /Зони на скалата на пулсот/ });
+    expect(scale).toHaveAccessibleName(/Z2 129–144 bpm.*RHR 48.*max HR 186/);
+    expect(screen.getByLabelText("max HR (bpm)")).toHaveAttribute("placeholder", "186");
+    expect(screen.getByLabelText("RHR (bpm)")).toHaveAttribute("placeholder", "48");
     // Always one app.
-    await user.selectOptions(screen.getByLabelText("Апликација"), "polar");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Апликација" }), "polar");
     expect(update).toHaveBeenLastCalledWith({ hrZones: { mode: "vendor", vendor: "polar" } });
     expect(await screen.findByText(/Избраната апликација нема испратено зони/)).toBeInTheDocument();
 
-    // Manual: the bounds start from the zones in use; invalid ones are explained.
-    await waitFor(() => expect(screen.getByRole("button", { name: "Рачно" })).toBeEnabled());
-    await user.click(screen.getByRole("button", { name: "Рачно" }));
+    // Own zones: % of max HR (Garmin's default), then % of heart-rate reserve.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Свои" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Свои" }));
     expect(update).toHaveBeenLastCalledWith({ hrZones: { mode: "manual" } });
-    const z2 = await screen.findByLabelText("Почеток на зона 2 (bpm)");
-    const z3 = screen.getByLabelText("Почеток на зона 3 (bpm)");
+    await user.click(await screen.findByRole("button", { name: "% max HR" }));
+    await user.click(screen.getByRole("button", { name: "Garmin стандард" }));
+    expect(screen.getByLabelText("Почеток на зона 2 (% max HR)")).toHaveValue("60");
+    expect(screen.getByText("112 bpm")).toBeInTheDocument(); // 60 % of 186
+    await user.click(screen.getByRole("button", { name: "% HRR" }));
+    const z3 = screen.getByLabelText("Почеток на зона 3 (% HRR)");
+    // Switching the basis keeps the same zones, shown in the new unit.
+    expect(screen.getByLabelText("Почеток на зона 2 (% HRR)")).toHaveValue("46");
     await user.clear(z3);
-    await user.type(z3, "110");
+    await user.type(z3, "40");
     await user.click(screen.getByRole("button", { name: "Зачувај зони" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/растат/);
-    await user.clear(z2);
-    await user.type(z2, "105");
-    await user.clear(z3);
-    await user.type(z3, "135");
+    await user.click(screen.getByRole("button", { name: "Garmin стандард" }));
     await user.click(screen.getByRole("button", { name: "Зачувај зони" }));
+    // 48 + 60 % × (186 − 48) = 131 …
+    expect(saveZones).toHaveBeenLastCalledWith([131, 145, 158, 172], {
+      basis: "hrr",
+      values: [60, 70, 80, 90],
+    });
     expect(await screen.findByText("Зоните се зачувани и важат од денес.")).toBeInTheDocument();
-    await waitFor(() => expect(rowOf(section)).toHaveTextContent("Рачно"));
+    await waitFor(() => expect(rowOf(section)).toHaveTextContent("Рачно · % HRR"));
 
-    const maxHr = screen.getByLabelText("Макс. пулс (bpm)");
+    // %LTHR needs a threshold heart rate first.
+    await user.click(screen.getByRole("button", { name: "% LTHR" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Внеси LTHR");
+    const lthr = screen.getByLabelText("LTHR (bpm)");
     update.mockClear();
-    // Out of range values are not sent.
-    await user.clear(maxHr);
-    await user.type(maxHr, "300");
+    await user.type(lthr, "300");
     await user.tab();
     expect(update).not.toHaveBeenCalled();
-    await user.clear(maxHr);
-    await user.type(maxHr, "188");
+    await user.clear(lthr);
+    await user.type(lthr, "170");
     await user.tab();
-    expect(update).toHaveBeenLastCalledWith({ maxHeartRate: 188 });
-    expect(
-      await screen.findByRole("button", { name: "Пресметај од макс. пулс (188)" }),
-    ).toBeInTheDocument();
-    const birth = screen.getByLabelText("Датум на раѓање");
-    await user.type(birth, "1985-04-12");
-    await user.tab();
-    expect(update).toHaveBeenLastCalledWith({ birthDate: "1985-04-12" });
+    expect(update).toHaveBeenLastCalledWith({ lthr: 170 });
+  });
+
+  it("switches the color scheme at once and saves it with the settings", async () => {
+    const { user, api } = start();
+    const update = vi.spyOn(api, "updateSettings");
+    await asAthlete(user);
+    await openProfile(user);
+    const section = await screen.findByRole("button", { name: /^Изглед и јазик/ });
+    await user.click(section);
+    const group = screen.getByRole("group", { name: "Шема на бои" });
+    expect(within(group).getByRole("radio", { name: /^Авто/ })).toBeChecked();
+    await user.click(within(group).getByRole("radio", { name: /^Сонце/ }));
+    expect(document.documentElement.dataset.theme).toBe("sun");
+    expect(update).toHaveBeenLastCalledWith({ appearance: "sun" });
+    await waitFor(() => expect(rowOf(section)).toHaveTextContent(/^.*Сонце · MK/));
+    await user.click(within(group).getByRole("radio", { name: /^Темна/ }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
   it("turns the morning email on at a chosen time and sets the sleep need", async () => {
@@ -186,18 +262,16 @@ describe("profile preferences", () => {
     const update = vi.spyOn(api, "updateSettings");
     await asAthlete(user);
     await openProfile(user);
-    await user.click(await screen.findByRole("button", { name: /^Јазик/ }));
+    await user.click(await screen.findByRole("button", { name: /^Изглед и јазик/ }));
     await user.selectOptions(screen.getByLabelText("Временска зона"), "Europe/Berlin");
     expect(update).toHaveBeenLastCalledWith({ timeZone: "Europe/Berlin" });
-    const sources = screen.getByRole("button", { name: /^Извори на податоци/ });
+    const sources = screen.getByRole("button", { name: /^Интеграции/ });
     await user.click(sources);
-    const visible = rowOf(sources).cloneNode(true) as HTMLElement;
-    visible.querySelectorAll("[hidden]").forEach((e) => e.remove());
-    const first = visible.textContent!.split("›")[0]!.replace("Извори на податоци", "").trim();
+    const first = /Главен: (\S+)/.exec(rowOf(sources).textContent ?? "")![1]!;
     const down = screen.getByRole("button", { name: `Надолу: ${first}` });
     await waitFor(() => expect(down).toBeEnabled()); // the time zone is still saving
     await user.click(down);
-    await waitFor(() => expect(sources.textContent).not.toContain(`податоци${first}`));
+    await waitFor(() => expect(rowOf(sources).textContent).not.toContain(`Главен: ${first}`));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: `Нагоре: ${first}` })).toBeEnabled(),
     );

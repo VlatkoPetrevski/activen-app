@@ -7,6 +7,8 @@ export const TERM_LABELS = {
   zones: "Z1–Z5",
   bpm: "bpm",
   maxHr: "max HR",
+  hrr: "HRR",
+  lthr: "LTHR",
   rhr: "RHR",
   hrv: "HRV",
   aet: "AeT",
@@ -41,7 +43,18 @@ export const TERM_LABELS = {
 export type Term = keyof typeof TERM_LABELS;
 
 const PACES: Term[] = ["vdot", "paceE", "paceM", "paceHM", "paceT", "paceI", "paceR", "pace5k"];
-const ZONES: Term[] = ["zones", "bpm", "maxHr", "aet", "ant", "lt2", "vo2max"];
+const ZONES: Term[] = [
+  "zones",
+  "bpm",
+  "maxHr",
+  "rhr",
+  "hrr",
+  "lthr",
+  "aet",
+  "ant",
+  "lt2",
+  "vo2max",
+];
 const FORM: Term[] = ["ctl", "atl", "tsb", "load"];
 
 export const HELP = {
@@ -61,6 +74,10 @@ export const HELP = {
   progress: { terms: ["load", "bpm"] },
   myCoach: {},
   profileName: {},
+  personal: {},
+  integrations: { terms: ["files"] },
+  appearance: {},
+  password: {},
   roles: {},
   signIn: { terms: ["passkey"] },
   devices: {},

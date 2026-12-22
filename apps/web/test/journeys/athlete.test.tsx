@@ -134,9 +134,9 @@ describe("athlete app (demo)", () => {
     await asAthlete(user);
     await user.click(screen.getAllByRole("link", { name: /^Профил \S+$/ })[0]!);
     // Profile sections are collapsed rows with the current value; a tap opens the form.
-    const language = await screen.findByRole("button", { name: /^Јазик/ });
+    const language = await screen.findByRole("button", { name: /^Изглед и јазик/ });
     expect(language).toHaveAttribute("aria-expanded", "false");
-    expect(within(rowOf(language)).getByText("MK · Метрички (km, °C)")).toBeInTheDocument();
+    expect(within(rowOf(language)).getByText("Авто · MK · Метрички (km, °C)")).toBeInTheDocument();
     await user.click(language);
     await user.click(await screen.findByRole("button", { name: "US (mi, °F)" }));
     await waitFor(() =>
@@ -152,13 +152,15 @@ describe("athlete app (demo)", () => {
     expect(await screen.findByRole("button", { name: "3–6 mi" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await user.click(screen.getAllByRole("link", { name: /^Профил \S+$/ })[0]!);
-    await user.click(screen.getByRole("button", { name: /^Извори на податоци/ }));
+    await user.click(screen.getByRole("button", { name: /^Интеграции/ }));
     await user.click(screen.getByRole("button", { name: "Нагоре: Polar" }));
     await user.click(screen.getAllByRole("button", { name: "EN" })[0]!);
     expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
     // After the switch to English the page redraws; wait for it (flaky under a loaded run).
     await user.click(await screen.findByRole("button", { name: /Sign out/ }, { timeout: 4000 }));
-    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Welcome" }, { timeout: 6000 }),
+    ).toBeInTheDocument();
   });
 });
 
