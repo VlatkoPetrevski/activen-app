@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@activen/domain": "workspace:*",
-    "@garmin/fitsdk": "^21.222.0",
+    "@garmin/fitsdk": "^21.223.0",
     "fast-xml-parser": "^5.12.1"
   }
 }

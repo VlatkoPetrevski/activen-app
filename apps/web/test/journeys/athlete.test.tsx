@@ -156,7 +156,8 @@ describe("athlete app (demo)", () => {
     await user.click(screen.getByRole("button", { name: "Нагоре: Polar" }));
     await user.click(screen.getAllByRole("button", { name: "EN" })[0]!);
     expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Sign out/ }));
+    // After the switch to English the page redraws; wait for it (flaky under a loaded run).
+    await user.click(await screen.findByRole("button", { name: /Sign out/ }, { timeout: 4000 }));
     expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
   });
 });

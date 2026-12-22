@@ -87,9 +87,12 @@ async def athlete(b, width):
     await step(f"{w} today: i opens, Esc closes, focus returns", info_popover)
 
     async def i_next_to_value():
-        # The readiness i sits right of the 95, on the same line.
+        # The readiness i sits right of the score (whatever today's is), on the same line.
         row = main.locator(".segment-headrow", has_text="Спремност за тренинг").first
-        val = row.get_by_text("95", exact=True).first
+        name = await row.locator(".segment-toggle").get_attribute("aria-label") or await row.inner_text()
+        score = re.search(r"Спремност за тренинг\s+(\d+)", name or "")
+        assert score, f"no readiness score in {name!r}"
+        val = row.get_by_text(score.group(1), exact=True).first
         info = row.get_by_role("button", name="Што е ова: Спремност за тренинг", exact=True)
         vb, ib = await val.bounding_box(), await info.bounding_box()
         assert ib["x"] >= vb["x"] + vb["width"] - 1, "i is not right of 95"
@@ -159,15 +162,21 @@ async def athlete(b, width):
     await step(f"{w} today: briefing verdict visible, details toggle", briefing)
 
     async def week_list():
-        btn = main.get_by_role("button", name="4 активности")
+        # The count depends on the day of the week (sample data follows today's date).
+        btn = main.get_by_role("button", name=re.compile(r"^\d+ активност"))
+        n = int(re.match(r"\d+", await btn.inner_text()).group(0))
         await btn.click()
         assert await btn.get_attribute("aria-expanded") == "true"
         items = main.locator(".activity-line")
-        await expect(items).to_have_count(4)
-        await items.first.click()
-        await expect(pg.get_by_role("heading", level=1)).to_have_text("Скопје — трчање")
-        await pg.get_by_role("button", name="Назад").first.click()
-        await expect(pg.get_by_role("heading", level=1)).to_contain_text("Влатко")
+        await expect(items).to_have_count(n)
+        if n:
+            title = await items.first.locator("strong, .activity-name").first.inner_text()
+            await items.first.click()
+            await expect(pg.get_by_role("heading", level=1)).to_contain_text(title.strip())
+            await pg.get_by_role("button", name="Назад").first.click()
+            await expect(pg.get_by_role("heading", level=1)).to_contain_text("Влатко")
+        else:
+            await expect(main.get_by_text("Нема активности")).to_be_visible()
         await main.get_by_role("button", name="Филтрирај").click()
         dlg = pg.get_by_role("dialog", name="Филтри")
         await expect(dlg).to_be_visible()
@@ -183,10 +192,10 @@ async def athlete(b, width):
     async def plan():
         await nav("План")
         tot = pg.locator(".plan-week-bar .num").first
-        await expect(tot).to_contain_text("План 4/5")
-        assert (await tot.bounding_box())["height"] < 30, "План 4/5 wraps onto two lines"
+        await expect(tot).to_have_text(re.compile(r"План \d+/\d+"))
+        assert (await tot.bounding_box())["height"] < 30, "'План n/m' wraps onto two lines"
 
-    await step(f"{w} plan: 'План 4/5' on one line", plan)
+    await step(f"{w} plan: 'План n/m' on one line", plan)
 
     async def today_circle():
         await pg.get_by_role("link", name="Денес").last.click()
@@ -300,6 +309,10 @@ async def athlete(b, width):
         await expect(bars).to_have_count(5)
         await expect(bars.last).to_have_attribute("aria-pressed", "true")
         details = region.get_by_role("region", name=re.compile("^Недела "))
+        await expect(details).to_be_visible()
+        # Early in the week the current week can be empty: open a full one for the links below.
+        if not await details.get_by_role("link").count():
+            await bars.nth(3).click()
         await expect(details.get_by_role("link").first).to_be_visible()
         # Keyboard: a calendar week, then the first bar.
         weeks = region.locator(".wx-week-hit:not(:disabled)")
@@ -309,6 +322,8 @@ async def athlete(b, width):
         await bars.first.focus()
         await pg.keyboard.press("Enter")
         await expect(bars.first).to_have_attribute("aria-pressed", "true")
+        if not await details.get_by_role("link").count():
+            await bars.nth(1).click()
         # The open week's activity opens its details.
         await details.get_by_role("link").first.click()
         await expect(pg.get_by_role("tablist", name="Делови од активноста")).to_be_visible()

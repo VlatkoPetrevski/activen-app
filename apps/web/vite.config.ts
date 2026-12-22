@@ -54,6 +54,11 @@ const themeScopes = {
 
 export default defineConfig(({ mode }) => ({
   base: mode === "demo" || mode === "admin-demo" ? "./" : "/",
+  // The demo builds run on sample data. Set here, not in an .env file (those stay out of git),
+  // so a clean clone builds the same demo.
+  ...((mode === "demo" || mode === "admin-demo") && {
+    define: { "import.meta.env.VITE_DEMO": JSON.stringify("true") },
+  }),
   plugins: [
     react(),
     ADMIN_MODES.has(mode) && {
