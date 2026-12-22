@@ -18,7 +18,7 @@ describe("profile account", () => {
     await openProfile(user);
     const nameRow = await screen.findByRole("button", { name: /^Име/ });
     await user.click(nameRow);
-    const input = screen.getByRole("textbox", { name: "Име" });
+    const input = await screen.findByRole("textbox", { name: "Име" });
     const save = screen.getAllByRole("button", { name: "Зачувај" })[0]!;
     expect(save).toBeDisabled();
     await user.clear(input);

@@ -231,7 +231,7 @@ describe("settings resilience", () => {
     await user.click(await screen.findByRole("button", { name: /^Планирање/ }));
     let fail: (e: Error) => void = () => undefined;
     api.updateSettings = () => new Promise((_, reject) => (fail = reject));
-    const box = screen.getByRole("checkbox", { name: /Автоматски предлог на чекори/ });
+    const box = await screen.findByRole("checkbox", { name: /Автоматски предлог на чекори/ });
     await user.click(box);
     expect(box).not.toBeChecked(); // optimistic
     fail(new Error("offline"));

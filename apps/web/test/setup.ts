@@ -1,3 +1,4 @@
+import { configure } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
@@ -24,3 +25,7 @@ afterEach(() => {
     /* jsdom without storage */
   }
 });
+
+// CI machines are slower than a laptop: lazily loaded pages can take over a second to appear,
+// so findBy*/waitFor wait up to 3 s (the default 1 s made journeys flaky on GitHub Actions).
+configure({ asyncUtilTimeout: 3000 });
