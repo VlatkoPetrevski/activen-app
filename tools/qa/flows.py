@@ -116,6 +116,8 @@ async def athlete(b, width):
             await pg.wait_for_timeout(500)  # let the expand animation finish
         s = main.get_by_role("slider", name="Денес по часови")
         await s.focus()
+        # Start from the first hour, so the check works at any time of day (late evening too).
+        await pg.keyboard.press("Home")
         v0 = await s.get_attribute("aria-valuenow")
         await pg.keyboard.press("ArrowRight")
         v1 = await s.get_attribute("aria-valuenow")

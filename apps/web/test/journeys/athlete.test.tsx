@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asAthlete, rowOf, start } from "../support/app.js";
 
 /** Athlete journeys: today, plan, activities, check-in, coach tab, profile and settings. */
@@ -159,7 +159,7 @@ describe("athlete app (demo)", () => {
     // After the switch to English the page redraws; wait for it (flaky under a loaded run).
     await user.click(await screen.findByRole("button", { name: /Sign out/ }, { timeout: 4000 }));
     expect(
-      await screen.findByRole("heading", { name: "Welcome" }, { timeout: 6000 }),
+      await screen.findByRole("heading", { name: "Welcome" }, { timeout: 12000 }),
     ).toBeInTheDocument();
   });
 });
@@ -239,5 +239,50 @@ describe("settings resilience", () => {
     fail(new Error("offline"));
     await waitFor(() => expect(box).toBeChecked()); // rolled back
     expect(screen.getByText("Нешто тргна наопаку. Обиди се повторно.")).toBeInTheDocument();
+  });
+
+  it("stays signed out when a slow save finishes after signing out", async () => {
+    const { user, api } = start();
+    await asAthlete(user);
+    await user.click(screen.getAllByRole("link", { name: /^Профил \S+$/ })[0]!);
+    await user.click(await screen.findByRole("button", { name: /^Изглед и јазик/ }));
+    const me = api.me.bind(api);
+    // The answer is read before the sign-out and arrives after it.
+    vi.spyOn(api, "me").mockImplementation(async () => {
+      const answer = await me();
+      await new Promise((r) => setTimeout(r, 300));
+      return answer;
+    });
+    // The units save reloads the account slowly; sign-out happens meanwhile.
+    await user.click(await screen.findByRole("button", { name: "US (mi, °F)" }));
+    await user.click(screen.getByRole("button", { name: /Одјави се/ }));
+    expect(await screen.findByRole("heading", { name: "Добредојде" })).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(screen.getByRole("heading", { name: "Добредојде" })).toBeInTheDocument();
+  });
+
+  it("keeps the language just chosen when an older save finishes later", async () => {
+    const { user, api } = start();
+    await asAthlete(user);
+    await user.click(screen.getAllByRole("link", { name: /^Профил \S+$/ })[0]!);
+    await user.click(await screen.findByRole("button", { name: /^Изглед и јазик/ }));
+    const me = api.me.bind(api);
+    vi.spyOn(api, "me").mockImplementation(async () => {
+      const answer = await me();
+      await new Promise((r) => setTimeout(r, 300));
+      return answer;
+    });
+    // The language save is still on its way (a slow network)…
+    const update = api.updateSettings.bind(api);
+    vi.spyOn(api, "updateSettings").mockImplementation((patch) =>
+      patch.locale ? new Promise(() => undefined) : update(patch),
+    );
+    // …while the units save reads the account (still Macedonian) and answers late…
+    await user.click(await screen.findByRole("button", { name: "US (mi, °F)" }));
+    // …after the switch to English.
+    await user.click(screen.getAllByRole("button", { name: "EN" })[0]!);
+    expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 900));
+    expect(screen.getByRole("heading", { name: "Profile" })).toBeInTheDocument();
   });
 });

@@ -38,6 +38,10 @@ export const TERM_LABELS = {
   taper: "Taper",
   files: "FIT / GPX / TCX",
   passkey: "Passkey",
+  mrr: "MRR",
+  arpu: "ARPU",
+  churn: "Churn",
+  ltv: "LTV",
 } as const;
 
 export type Term = keyof typeof TERM_LABELS;
@@ -111,6 +115,7 @@ export const HELP = {
   aaActivities: {},
   admin: {},
   adminGrowth: {},
+  adminRevenue: { terms: ["mrr", "arpu", "churn", "ltv"] },
   adminSignups: {},
   adminActive: {},
   adminEngagement: {},

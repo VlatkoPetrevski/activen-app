@@ -111,6 +111,7 @@ describe("settings", () => {
       lthr: 172,
       zoneBasis: "hrr",
       zoneValues: [60, 70, 80, 90],
+      aiBriefing: true,
     });
     expect(await repos().settings.get(u.id)).toEqual(saved);
     expect(saved.appearance).toBe("sun");

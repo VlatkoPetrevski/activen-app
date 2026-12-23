@@ -229,6 +229,7 @@ export const mk: Readonly<Record<MessageKey, string>> = {
   "email.briefing.change": "Измена: {change}",
   "email.briefing.enter": "Часовникот не го снимил сонот ова утро? Внеси го тука: {url}",
   "email.briefing.open": "Отвори го денешниот ден: {url}",
+  "email.briefing.ai": "Совет за денес (AI): {text}",
   "email.briefing.footer":
     "Ја добиваш поракава бидејќи утринскиот брифинг е вклучен во Профил › Известувања. Можеш да го исклучиш таму во секое време.",
   "disclaimer.nutrition":

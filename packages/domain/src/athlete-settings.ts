@@ -48,6 +48,11 @@ export interface AthleteSettings {
   zoneBasis: ZoneBasis;
   /** Own zones as entered: start of zones 2–5 in the basis' unit (null: defaults). */
   zoneValues: readonly number[] | null;
+  /**
+   * The athlete agreed to the AI-written advice in the morning briefing: its numbers (no name,
+   * no email) go to the AI provider. Off until switched on (ADR-0018); needs a paid tier.
+   */
+  aiBriefing: boolean;
 }
 
 export interface BriefingReminder {
@@ -77,6 +82,7 @@ export const DEFAULT_ATHLETE_SETTINGS: Readonly<AthleteSettings> = Object.freeze
   lthr: null,
   zoneBasis: "max",
   zoneValues: null,
+  aiBriefing: false,
 });
 
 /** Order in which zone profiles are looked up for the given setting. */

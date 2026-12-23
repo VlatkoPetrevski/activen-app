@@ -17,6 +17,7 @@ import {
 import type { OutgoingEmail, Mailer } from "../auth/mailer.js";
 import type { AppConfig } from "../config.js";
 import { APP_CONFIG, MAILER, REPOSITORIES } from "../tokens.js";
+import { BriefingAiService } from "./briefing-ai.js";
 import { BriefingService } from "./briefing.service.js";
 
 /** After the chosen time the email may still go out for this long (e.g. after a restart). */
@@ -61,6 +62,7 @@ export class BriefingReminderWorker implements OnApplicationBootstrap, OnApplica
     @Inject(REPOSITORIES) private readonly repos: Repositories,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(BriefingService) private readonly briefings: BriefingService,
+    @Inject(BriefingAiService) private readonly ai: BriefingAiService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -125,6 +127,10 @@ export class BriefingReminderWorker implements OnApplicationBootstrap, OnApplica
       lines.push(t("email.briefing.session", { session: b.planEntry.description }));
     lines.push("", `${text.verdict}. ${text.reason}`);
     if (text.change) lines.push(t("email.briefing.change", { change: text.change }));
+    // The AI advice (paid, switched on): written now if the app has not written it yet.
+    const ai = await this.ai.advice(b, day, "now").catch(() => null);
+    if (ai?.status === "ready" && ai.text)
+      lines.push("", t("email.briefing.ai", { text: ai.text }));
     lines.push("");
     lines.push(
       b.readiness.score === null

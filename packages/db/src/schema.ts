@@ -3,7 +3,16 @@
  * (Garmin) vocabulary. Timestamps are `timestamptz`; calendar dates are `date` in the athlete's
  * timezone; vendor instants keep Garmin's Unix seconds.
  */
-import { APPEARANCES, SEXES, VENDORS, ZONE_BASES, type WorkoutStructure } from "@activen/domain";
+import {
+  APPEARANCES,
+  BILLING_INTERVALS,
+  PAID_TIERS,
+  SEXES,
+  SUBSCRIPTION_STATUSES,
+  VENDORS,
+  ZONE_BASES,
+  type WorkoutStructure,
+} from "@activen/domain";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -284,6 +293,9 @@ export const athleteSettings = pgTable(
     lthr: smallint("lthr"),
     zoneBasis: text("zone_basis", { enum: ZONE_BASES }).notNull().default("max"),
     zoneValues: real("zone_values").array(),
+    /** The athlete agreed that the briefing's numbers go to the AI provider (ADR-0018). */
+    aiBriefing: boolean("ai_briefing").notNull().default(false),
+    aiConsentAt: timestamp("ai_consent_at", { withTimezone: true }),
     updatedAt: updatedAt(),
   },
   (t) => [
@@ -524,6 +536,101 @@ export const dailyWellness = pgTable(
         and (${t.lastNightHrvMs} is null or ${t.lastNightHrvMs} between 0 and 500)
         and (${t.vendorReadiness} is null or ${t.vendorReadiness} between 0 and 100)`,
     ),
+  ],
+);
+
+/**
+ * Paid subscriptions (ADR-0016): the provider (Stripe) fills them, every rule reads them
+ * (`entitlements`, `adminRevenue` in contracts). `provider_ref` keeps webhooks idempotent.
+ */
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tier: text("tier", { enum: PAID_TIERS }).notNull(),
+    coachId: uuid("coach_id").references(() => users.id, { onDelete: "set null" }),
+    priceCents: integer("price_cents").notNull(),
+    currency: text("currency").notNull().default("EUR"),
+    interval: text("interval", { enum: BILLING_INTERVALS }).notNull(),
+    status: text("status", { enum: SUBSCRIPTION_STATUSES }).notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }).notNull(),
+    canceledAt: timestamp("canceled_at", { withTimezone: true }),
+    provider: text("provider").notNull().default("manual"),
+    providerRef: text("provider_ref"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("subscriptions_user_idx").on(t.userId),
+    uniqueIndex("subscriptions_provider_ref_uq").on(t.provider, t.providerRef),
+    check("subscriptions_tier_ck", sql`${t.tier} in ('plan', 'coach')`),
+    check(
+      "subscriptions_status_ck",
+      sql`${t.status} in ('trialing', 'active', 'past_due', 'canceled')`,
+    ),
+    check("subscriptions_interval_ck", sql`${t.interval} in ('month', 'year')`),
+    // A Coach subscription names its coach (checked when written; the coach may later delete
+    // the account, which leaves the subscription's history with no coach).
+    check("subscriptions_price_ck", sql`${t.priceCents} >= 0`),
+  ],
+);
+
+/** Charges of a subscription: paid, failed, refunded or disputed (chargeback). */
+export const subscriptionPayments = pgTable(
+  "subscription_payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    subscriptionId: uuid("subscription_id")
+      .notNull()
+      .references(() => subscriptions.id, { onDelete: "cascade" }),
+    amountCents: integer("amount_cents").notNull(),
+    status: text("status", { enum: ["paid", "failed", "refunded", "disputed"] }).notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    providerRef: text("provider_ref"),
+  },
+  (t) => [
+    index("subscription_payments_time_idx").on(t.occurredAt),
+    uniqueIndex("subscription_payments_ref_uq").on(t.providerRef),
+    check(
+      "subscription_payments_status_ck",
+      sql`${t.status} in ('paid', 'failed', 'refunded', 'disputed')`,
+    ),
+  ],
+);
+
+/**
+ * The AI-written advice of one morning (ADR-0018): written once, then read by the athlete, the
+ * email and the coach. Tokens and cost are kept for the operator's budget; the numbers sent are
+ * not stored.
+ */
+export const briefingAi = pgTable(
+  "briefing_ai",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    calendarDate: date("calendar_date", { mode: "string" }).notNull(),
+    status: text("status", { enum: ["pending", "ready", "failed"] }).notNull(),
+    text: text("text"),
+    model: text("model"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    /** Cost in millionths of a US dollar. */
+    costMicroUsd: integer("cost_micro_usd").notNull().default(0),
+    /** The athlete's verdict: 1 useful, −1 not. */
+    feedback: smallint("feedback"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.calendarDate] }),
+    index("briefing_ai_created_idx").on(t.createdAt),
+    check("briefing_ai_status_ck", sql`${t.status} in ('pending', 'ready', 'failed')`),
+    check("briefing_ai_feedback_ck", sql`${t.feedback} is null or ${t.feedback} in (-1, 1)`),
   ],
 );
 

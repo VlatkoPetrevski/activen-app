@@ -134,6 +134,12 @@ async def main():
         await a.locator("input[name=appearance][value=auto]").dispatch_event("click")
         await a.wait_for_timeout(800)
         step("profile: personal data, photo and theme persisted")
+        # The AI tip is part of Plan: without a subscription the switch stays closed.
+        await a.get_by_role("button", name=re.compile("^Известувања")).click()
+        ai_box = a.get_by_role("checkbox", name=re.compile("AI совет во утринскиот брифинг"))
+        await expect(ai_box).to_be_disabled()
+        await expect(a.get_by_text(re.compile("Anthropic"))).to_be_visible()
+        step("AI tip: closed without Plan (real API entitlements)")
         # Sign out, then back in with the password; a wrong one gets the one plain message.
         await a.get_by_role("button", name=re.compile("Одјави се")).first.click()
         await expect(a.get_by_role("heading", name="Добредојде")).to_be_visible()

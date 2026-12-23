@@ -12,6 +12,8 @@ import { GoalsRepository } from "./goals.js";
 import { NotificationsRepository } from "./notifications.js";
 import { LoginTokensRepository, type LoginTokenPolicy } from "./login-tokens.js";
 import { PasswordsRepository, type PasswordLockoutPolicy } from "./passwords.js";
+import { BillingRepository } from "./billing.js";
+import { BriefingAiRepository } from "./briefing-ai.js";
 import { PlansRepository } from "./plans.js";
 import { ProfilesRepository } from "./profiles.js";
 import { SessionsRepository, type SessionPolicy } from "./sessions.js";
@@ -24,6 +26,8 @@ export interface Repositories {
   users: UsersRepository;
   settings: SettingsRepository;
   profiles: ProfilesRepository;
+  billing: BillingRepository;
+  briefingAi: BriefingAiRepository;
   activities: ActivitiesRepository;
   activityFiles: ActivityFilesRepository;
   hrZones: HrZonesRepository;
@@ -54,6 +58,8 @@ export function createRepositories(db: Db, options: RepositoryOptions = {}): Rep
     users: new UsersRepository(db),
     settings: new SettingsRepository(db),
     profiles: new ProfilesRepository(db),
+    billing: new BillingRepository(db),
+    briefingAi: new BriefingAiRepository(db),
     activities: new ActivitiesRepository(db),
     activityFiles: new ActivityFilesRepository(db),
     hrZones: new HrZonesRepository(db),

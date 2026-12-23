@@ -41,6 +41,7 @@ import {
   POLAR_CLIENT,
   TOKEN_CIPHER,
   WORKOUT_AI,
+  BRIEFING_WRITER,
   PASSWORD_HASHER,
 } from "./tokens.js";
 import { LocalFileStore, type FileStore } from "./imports/file-store.js";
@@ -55,6 +56,11 @@ import { PolarService } from "./connections/polar.service.js";
 import { SyncWorker } from "./connections/sync.worker.js";
 import { TokenCipher } from "./connections/token-cipher.js";
 import { AnthropicWorkoutAi, type WorkoutAi } from "./workouts/structurer.js";
+import {
+  AnthropicBriefingWriter,
+  BriefingAiService,
+  type BriefingWriter,
+} from "./briefing/briefing-ai.js";
 import { WorkoutsController } from "./workouts/workouts.controller.js";
 
 /** Replaceable collaborators (tests use local keys and a capturing mailer). */
@@ -63,6 +69,7 @@ export interface AppOverrides {
   mailer?: Mailer;
   /** Workout AI for tests (null = off). */
   workoutAi?: WorkoutAi | null;
+  briefingWriter?: BriefingWriter | null;
   /** Original-file storage for tests (memory). */
   fileStore?: FileStore;
   /** Polar client for tests (fake HTTP). */
@@ -152,6 +159,7 @@ export class AppModule {
         AdminBootstrap,
         TrainingService,
         BriefingService,
+        BriefingAiService,
         BriefingReminderWorker,
         ImportService,
         PolarService,
@@ -172,6 +180,18 @@ export class AppModule {
         {
           provide: FILE_STORE,
           useValue: overrides.fileStore ?? new LocalFileStore(config.ACTIVEN_FILE_STORE_DIR),
+        },
+        {
+          provide: BRIEFING_WRITER,
+          useValue:
+            overrides.briefingWriter !== undefined
+              ? overrides.briefingWriter
+              : config.ACTIVEN_AI_API_KEY
+                ? new AnthropicBriefingWriter(
+                    config.ACTIVEN_AI_API_KEY,
+                    config.ACTIVEN_AI_BRIEFING_MODEL,
+                  )
+                : null,
         },
         {
           provide: WORKOUT_AI,

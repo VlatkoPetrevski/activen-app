@@ -4,6 +4,7 @@ import { briefingText } from "@activen/i18n";
 import { useId, useState } from "react";
 import { useI18n } from "../i18n/I18nContext.js";
 import { Icon } from "../ui/Icon.js";
+import { AiAdvice } from "./AiAdvice.js";
 import { MorningInputForm } from "./MorningInputForm.js";
 import { readinessColor } from "./ReadinessSegment.js";
 import { InfoButton } from "../ui/InfoButton.js";
@@ -116,6 +117,10 @@ export function BriefingCard({
         </div>
       </div>
       {!expanded && enterButton}
+      {/* A written AI tip shows even when the card is closed; hints only when open. */}
+      {briefing.ai?.status === "ready" || briefing.ai?.status === "pending" ? (
+        <AiAdvice briefing={briefing} own={!!onSaveMorning} />
+      ) : null}
       <div id={bodyId} className="stack briefing-body" hidden={!expanded}>
         {!noData && (
           <>
@@ -128,6 +133,9 @@ export function BriefingCard({
             )}
             <p className="tiny muted">{t(`briefing.confidence.${readiness.confidence}`)}</p>
           </>
+        )}
+        {(briefing.ai?.status === "off" || briefing.ai?.status === "locked") && (
+          <AiAdvice briefing={briefing} own={!!onSaveMorning} />
         )}
         {showForm ? (
           <MorningInputForm

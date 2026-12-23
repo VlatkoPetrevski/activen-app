@@ -35,6 +35,7 @@ function toDomain(row: Row): AthleteSettings {
     lthr: row.lthr,
     zoneBasis: row.zoneBasis,
     zoneValues: row.zoneValues,
+    aiBriefing: row.aiBriefing,
   };
 }
 
@@ -100,13 +101,19 @@ export class SettingsRepository {
       lthr: settings.lthr,
       zoneBasis: settings.zoneBasis,
       zoneValues: settings.zoneValues ? [...settings.zoneValues] : null,
+      aiBriefing: settings.aiBriefing,
     };
+    // When the athlete agreed to the AI advice is kept while it stays on; off clears it.
+    const consentOnInsert = settings.aiBriefing ? sql`now()` : null;
+    const consentOnUpdate = settings.aiBriefing
+      ? sql`coalesce(${athleteSettings.aiConsentAt}, now())`
+      : null;
     const [row] = await this.db
       .insert(athleteSettings)
-      .values(values)
+      .values({ ...values, aiConsentAt: consentOnInsert })
       .onConflictDoUpdate({
         target: athleteSettings.userId,
-        set: { ...values, updatedAt: sql`now()` },
+        set: { ...values, aiConsentAt: consentOnUpdate, updatedAt: sql`now()` },
       })
       .returning();
     if (!row) throw new Error("upsert athlete_settings returned no row");

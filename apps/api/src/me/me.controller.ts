@@ -18,7 +18,7 @@ import {
   type GoalDto,
   type HrZonesDto,
 } from "@activen/contracts";
-import { localDateOf } from "@activen/domain";
+import { entitlements, localDateOf } from "@activen/domain";
 import {
   Controller,
   Delete,
@@ -57,12 +57,18 @@ export class MeController {
   @Get()
   @ApiOperation({ summary: "The signed-in user: profile, roles, sign-in methods and settings" })
   async me(@CurrentAuth() a: AuthContext) {
-    const [user, identities, settings] = await Promise.all([
+    const [user, identities, settings, subscriptions] = await Promise.all([
       this.repos.users.get(a.userId),
       this.repos.users.identities(a.userId),
       this.repos.settings.get(a.userId),
+      this.repos.billing.forUser(a.userId),
     ]);
-    return { user, identities, settings };
+    return {
+      user,
+      identities,
+      settings,
+      entitlements: entitlements(subscriptions, new Date().toISOString()),
+    };
   }
 
   @Patch()

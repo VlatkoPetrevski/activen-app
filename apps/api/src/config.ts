@@ -69,6 +69,15 @@ const ConfigSchema = z
     /** AI for "Структурирај" (optional): both set = on; the parser works without it. */
     ACTIVEN_AI_API_KEY: z.string().min(1).optional(),
     ACTIVEN_AI_MODEL: z.string().min(1).optional(),
+    /**
+     * AI advice in the morning briefing (ADR-0018): on with ACTIVEN_AI_API_KEY, for paid athletes
+     * who agreed. The cheapest model by default; prices are USD per million tokens (input, output)
+     * and only count the cost against the monthly budget (0 = no AI advice).
+     */
+    ACTIVEN_AI_BRIEFING_MODEL: z.string().min(1).default("claude-haiku-5-5"),
+    ACTIVEN_AI_PRICE_INPUT_PER_MTOK: z.coerce.number().min(0).default(0.1),
+    ACTIVEN_AI_PRICE_OUTPUT_PER_MTOK: z.coerce.number().min(0).default(0.5),
+    ACTIVEN_AI_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(20),
     /** Public base URL of this API (OAuth callbacks from vendors come back here). */
     PUBLIC_API_URL: z.string().url().default("http://localhost:3000"),
     /**

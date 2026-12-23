@@ -56,6 +56,37 @@ describe("admin dashboard", () => {
     ).toBeGreaterThanOrEqual(3);
     // No people in it: no emails anywhere in the answer.
     expect(JSON.stringify(o)).not.toContain("@");
+
+    // Revenue: a paying Plan athlete and one paying the coach.
+    const day = 86_400_000;
+    const sub = {
+      interval: "month" as const,
+      status: "active" as const,
+      startedAt: new Date(Date.now() - 40 * day).toISOString(),
+      currentPeriodEnd: new Date(Date.now() + 20 * day).toISOString(),
+    };
+    await h.repos.billing.upsert({ ...sub, userId: athlete.id, tier: "plan", priceCents: 499 });
+    await h.repos.billing.upsert({
+      ...sub,
+      userId: athlete.id,
+      tier: "coach",
+      coachId: coach.id,
+      priceCents: 4000,
+    });
+    const rev = (await h.http().get("/v1/admin/revenue").set(admin.auth).expect(200)).body;
+    expect(rev.totals.mrrCents).toBeGreaterThanOrEqual(4499);
+    expect(rev.totals.netMrrCents).toBeGreaterThanOrEqual(499 + 600);
+    expect(rev.months).toHaveLength(12);
+    expect(rev.coaches[0]).toMatchObject({ athletes: 1, gmvCents: 4000, feeCents: 600 });
+    expect(JSON.stringify(rev)).not.toContain("@");
+
+    const ai = (await h.http().get("/v1/admin/ai").set(admin.auth).expect(200)).body;
+    expect(ai).toMatchObject({
+      configured: false,
+      model: "claude-haiku-5-5",
+      monthlyBudgetUsd: 20,
+    });
+    expect(ai.days).toHaveLength(30);
   });
 
   it("is forbidden for everyone else, and the role cannot be taken through the API", async () => {
@@ -63,6 +94,8 @@ describe("admin dashboard", () => {
     const coach = await signInCoach(h);
     await h.http().get("/v1/admin/overview").set(athlete.auth).expect(403);
     await h.http().get("/v1/admin/overview").set(coach.auth).expect(403);
+    await h.http().get("/v1/admin/revenue").set(athlete.auth).expect(403);
+    await h.http().get("/v1/admin/ai").set(coach.auth).expect(403);
     await h.http().get("/v1/admin/overview").expect(401);
     await h.http().put("/v1/me/roles/admin").set(athlete.auth).expect(422);
   });

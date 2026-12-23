@@ -46,6 +46,7 @@ import { CurrentAuth, Roles } from "../auth/decorators.js";
 import { REPOSITORIES } from "../tokens.js";
 import { ApiZodBody, ValidBody, ValidQuery } from "../validation.js";
 import { createPlanEntry, removePlanEntry, updatePlanEntry } from "./plan-access.js";
+import { BriefingAiService } from "../briefing/briefing-ai.js";
 import { BriefingService } from "../briefing/briefing.service.js";
 import { TrainingService } from "./training.service.js";
 
@@ -62,6 +63,7 @@ export class CoachController {
     @Inject(REPOSITORIES) private readonly repos: Repositories,
     @Inject(TrainingService) private readonly training: TrainingService,
     @Inject(BriefingService) private readonly briefings: BriefingService,
+    @Inject(BriefingAiService) private readonly ai: BriefingAiService,
   ) {}
 
   @Get("athletes")
@@ -189,7 +191,10 @@ export class CoachController {
     const scopes = await this.repos.coaching.scopes(a.userId, athleteId);
     if (!scopes.includes("sleep_recovery"))
       throw new ForbiddenException("The athlete has not shared sleep and recovery");
-    return this.briefings.briefing(athleteId, undefined, viewer);
+    const b = await this.briefings.briefing(athleteId, undefined, viewer);
+    // The coach reads the athlete's AI advice once written; never triggers or describes it.
+    const ai = await this.ai.advice(b, b.calendarDate, "never");
+    return ai.status === "ready" ? { ...b, ai } : b;
   }
 
   @Get("athletes/:athleteId/goal")

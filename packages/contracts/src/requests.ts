@@ -166,6 +166,7 @@ export const SettingsPatch = z
     lthr: z.number().int().min(100).max(230).nullable(),
     zoneBasis: z.enum(ZONE_BASES),
     zoneValues: z.array(z.number().min(0).max(250)).length(4).nullable(),
+    aiBriefing: z.boolean(),
   })
   .partial()
   .strict();
@@ -375,3 +376,8 @@ export const CommentCreate = z.object({
   activityId: uuid.nullable().default(null),
   planEntryId: uuid.nullable().default(null),
 });
+
+/** The athlete's verdict on the morning's AI advice: useful (1), not (−1), or taken back. */
+export const AiFeedback = z
+  .object({ value: z.union([z.literal(1), z.literal(-1), z.null()]) })
+  .strict();

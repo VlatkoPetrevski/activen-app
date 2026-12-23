@@ -1,4 +1,13 @@
-import { adminOverview, type AdminOverviewDto, type AdminRawStats } from "@activen/contracts";
+import {
+  adminAi,
+  adminOverview,
+  adminRevenue,
+  type AdminAiDto,
+  type AdminOverviewDto,
+  type AdminRawStats,
+  type AdminRevenueDto,
+  type RevenueRawStats,
+} from "@activen/contracts";
 import { addDays, weekStart, type LocalDate } from "@activen/domain";
 
 /**
@@ -169,4 +178,103 @@ export function demoAdminOverview(today: LocalDate, now: Date): AdminOverviewDto
     ],
   };
   return adminOverview(raw);
+}
+
+/**
+ * Sample subscriptions for the demo's Revenue tab: Plan and Coach athletes who joined over the
+ * last year, some after a trial, a few who left. Computed by the same `adminRevenue` as the server.
+ */
+export function demoAdminRevenue(now: Date): AdminRevenueDto {
+  const DAY = 86_400_000;
+  const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * DAY).toISOString();
+  const zones = [
+    "Europe/Skopje",
+    "Europe/Skopje",
+    "Europe/Skopje",
+    "Europe/Belgrade",
+    "Europe/Sofia",
+    "Europe/Athens",
+    "Europe/Zagreb",
+    "Europe/Berlin",
+  ];
+  const coaches = [
+    { id: "c1", name: "Марко Стојанов", price: 4000 },
+    { id: "c2", name: "Ана Петровска", price: 3500 },
+    { id: "c3", name: "Никола Јованов", price: 5000 },
+    { id: "c4", name: "Елена Димитрова", price: 3000 },
+    { id: "c5", name: "Стефан Илиевски", price: 2500 },
+    { id: "c6", name: "Јована Ристова", price: 4500 },
+  ];
+  const subscriptions: RevenueRawStats["subscriptions"] = [];
+  for (let i = 0; i < 190; i++) {
+    // More joiners lately: day of joining weighted towards now.
+    const startedDaysAgo = Math.round(360 * Math.pow(((i * 37) % 190) / 190, 1.6)) + 1;
+    const coach = i % 5 === 0 || i % 5 === 3 ? (coaches[i % coaches.length] ?? null) : null;
+    const yearly = !coach && i % 7 === 0;
+    const trial = !coach && i % 3 !== 0;
+    // Some leave after months of paying; some already during the trial.
+    const leftInTrial = trial && i % 5 === 2 && startedDaysAgo > 20;
+    const left = leftInTrial || i % 11 === 4 || i % 13 === 6;
+    const leftDaysAgo = leftInTrial
+      ? startedDaysAgo - 7
+      : left
+        ? Math.max(0, Math.round(startedDaysAgo * 0.4) - 5)
+        : null;
+    const trialEnds = trial ? startedDaysAgo - 14 : null;
+    const neverPaid =
+      left && trialEnds !== null && leftDaysAgo !== null && leftDaysAgo >= trialEnds;
+    subscriptions.push({
+      id: `s${i}`,
+      userId: `u${i}`,
+      tier: coach ? "coach" : "plan",
+      coachId: coach?.id ?? null,
+      coachName: coach?.name ?? null,
+      priceCents: coach ? coach.price : yearly ? 4900 : 499,
+      interval: yearly ? "year" : "month",
+      status: left ? "canceled" : i % 29 === 5 ? "past_due" : "active",
+      startedAt: at(startedDaysAgo),
+      trialEndsAt: trialEnds !== null ? at(trialEnds) : null,
+      currentPeriodEnd: left
+        ? at(neverPaid ? (trialEnds ?? 0) : Math.max(0, (leftDaysAgo ?? 0) - 3))
+        : at(-((i % 28) + 1)),
+      canceledAt: left ? at(leftDaysAgo ?? 0) : null,
+      timeZone: zones[i % zones.length] ?? "Europe/Skopje",
+    });
+  }
+  const payments: RevenueRawStats["payments"] = [];
+  for (let d = 1; d < 30; d++) {
+    for (let k = 0; k < 5; k++)
+      payments.push({ status: "paid", amountCents: k % 2 ? 499 : 4000, occurredAt: at(d) });
+    if (d % 9 === 0) payments.push({ status: "failed", amountCents: 499, occurredAt: at(d) });
+    if (d === 12) payments.push({ status: "refunded", amountCents: 499, occurredAt: at(d) });
+  }
+  return adminRevenue({ now: now.toISOString(), subscriptions, payments });
+}
+
+/** Sample use of the AI advice for the demo's AI tab. */
+export function demoAdminAi(now: Date): AdminAiDto {
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const day = new Date(now.getTime() - (29 - i) * 86_400_000).toISOString().slice(0, 10);
+    const ready = 38 + Math.round(i * 1.4) + (i % 7 === 5 ? -12 : 0);
+    const inputTokens = ready * 950;
+    const outputTokens = ready * 140;
+    return {
+      day,
+      ready,
+      failed: i % 9 === 3 ? 1 : 0,
+      inputTokens,
+      outputTokens,
+      costMicroUsd: Math.round(inputTokens * 0.1 + outputTokens * 0.5),
+    };
+  });
+  return adminAi({
+    now: now.toISOString(),
+    configured: true,
+    model: "claude-haiku-5-5",
+    monthlyBudgetUsd: 20,
+    consented: 96,
+    athletes30: 88,
+    days,
+    feedback: { up: 412, down: 37 },
+  });
 }

@@ -5,6 +5,7 @@
 import type {
   Activity,
   AthleteSettings,
+  Entitlements,
   HrZone,
   Kpis,
   LocalDate,
@@ -64,6 +65,8 @@ export interface MeDto {
   user: UserDto;
   identities: IdentityDto[];
   settings: AthleteSettings;
+  /** What the athlete's subscription unlocks (ADR-0016); free without one. */
+  entitlements: Entitlements;
 }
 
 export interface ProvidersDto {

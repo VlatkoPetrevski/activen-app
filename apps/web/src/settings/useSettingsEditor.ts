@@ -1,4 +1,5 @@
 import type { AthleteSettings } from "@activen/domain";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import type { SettingsInput } from "../api/api.js";
 import { useApi } from "../api/ApiContext.js";
@@ -13,6 +14,7 @@ export function useSettingsEditor() {
   const api = useApi();
   const me = useMe();
   const { reload } = useAuth();
+  const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const [pending, setPending] = useState<SettingsInput | null>(null);
@@ -25,6 +27,9 @@ export function useSettingsEditor() {
       try {
         await api.updateSettings(patch);
         await reload();
+        // The briefing depends on these: the AI tip, the sleep need.
+        if (patch.aiBriefing !== undefined || patch.sleepNeedMinutes !== undefined)
+          await queryClient.invalidateQueries({ queryKey: ["me", "briefing"] });
       } catch {
         setError(true);
       } finally {
@@ -32,7 +37,7 @@ export function useSettingsEditor() {
         setSaving(false);
       }
     },
-    [api, reload],
+    [api, reload, queryClient],
   );
 
   const settings = { ...me.settings, ...pending } as AthleteSettings;

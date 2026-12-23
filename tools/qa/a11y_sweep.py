@@ -1,5 +1,5 @@
 import os
-import asyncio, json, sys
+import asyncio, re, json, sys
 from playwright.async_api import async_playwright
 AXE=open(os.environ.get("AXE_JS", "node_modules/axe-core/axe.min.js")).read()
 results=[]
@@ -50,6 +50,11 @@ async def run(width):
         await seg("HR зони").click(); await check(pg, f"{width} profile-zones")
         await pg.get_by_role("button", name="Свои", exact=True).click(); await pg.get_by_role("button", name="% HRR").click(); await check(pg, f"{width} profile-zones-own")
         await seg("Лозинка").click(); await check(pg, f"{width} profile-password")
+        # The AI tip: switched on in Notifications, then shown on Today (and in every theme below).
+        await seg("Известувања").click()
+        await pg.get_by_role("checkbox", name=re.compile("AI совет во утринскиот брифинг")).check(); await check(pg, f"{width} profile-ai-on")
+        await nav("Денес"); await pg.get_by_text("Совет за денес · AI").wait_for(); await check(pg, f"{width} today-ai")
+        await pg.get_by_role("link", name="Профил").last.click(); await pg.wait_for_timeout(500)
         await seg("Изглед и јазик").click(); await check(pg, f"{width} profile-appearance")
         # Every theme on the busiest screens: the profile (open sections) and Today.
         for theme in ("Темна", "Сонце"):
@@ -119,7 +124,7 @@ async def run(width):
         await pg.evaluate("sessionStorage.clear()"); await pg.goto(base); await pg.wait_for_timeout(800)
         await check(pg, f"{width} admin-sign-in")
         await pg.get_by_role("button", name="Најави се со passkey").click(); await check(pg, f"{width} admin")
-        for tab in ("Корисници", "Региони", "Тренери", "Активности и извори"):
+        for tab in ("Приходи", "Корисници", "Региони", "Тренери", "Активности и извори", "AI"):
             await pg.get_by_role("tab", name=tab).click(); await check(pg, f"{width} admin-{tab}")
         json.dump(results, open(os.environ.get("OUT", "a11y-report.json"),"w"), ensure_ascii=False, indent=1)
         await b.close()

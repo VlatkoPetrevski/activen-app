@@ -1,9 +1,18 @@
-import { adminOverview, type AdminOverviewDto } from "@activen/contracts";
+import {
+  adminAi,
+  adminOverview,
+  adminRevenue,
+  type AdminAiDto,
+  type AdminOverviewDto,
+  type AdminRevenueDto,
+} from "@activen/contracts";
 import type { Repositories } from "@activen/db";
 import { Controller, Get, Inject, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireStepUp, Roles } from "../auth/decorators.js";
-import { REPOSITORIES } from "../tokens.js";
+import type { BriefingWriter } from "../briefing/briefing-ai.js";
+import type { AppConfig } from "../config.js";
+import { APP_CONFIG, BRIEFING_WRITER, REPOSITORIES } from "../tokens.js";
 import { AdminOriginGuard } from "./admin-origin.guard.js";
 
 /**
@@ -20,7 +29,11 @@ import { AdminOriginGuard } from "./admin-origin.guard.js";
 @UseGuards(AdminOriginGuard)
 @Controller({ path: "admin", version: "1" })
 export class AdminController {
-  constructor(@Inject(REPOSITORIES) private readonly repos: Repositories) {}
+  constructor(
+    @Inject(REPOSITORIES) private readonly repos: Repositories,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(BRIEFING_WRITER) private readonly writer: BriefingWriter | null,
+  ) {}
 
   @Get("overview")
   @ApiOperation({
@@ -28,5 +41,30 @@ export class AdminController {
   })
   async overview(): Promise<AdminOverviewDto> {
     return adminOverview(await this.repos.adminStats.read());
+  }
+
+  @Get("revenue")
+  @ApiOperation({
+    summary: "Revenue: MRR, ActiveN's share, paying by tier, churn, trials, coaches, countries",
+  })
+  async revenue(): Promise<AdminRevenueDto> {
+    return adminRevenue(await this.repos.billing.revenueStats(new Date()));
+  }
+
+  @Get("ai")
+  @ApiOperation({ summary: "AI advice in the morning briefing: use, cost, budget, feedback" })
+  async ai(): Promise<AdminAiDto> {
+    const now = new Date();
+    const stats = await this.repos.briefingAi.stats(now);
+    return adminAi({
+      now: now.toISOString(),
+      configured: this.writer !== null,
+      model: this.config.ACTIVEN_AI_BRIEFING_MODEL,
+      monthlyBudgetUsd: this.config.ACTIVEN_AI_MONTHLY_BUDGET_USD,
+      consented: stats.consented,
+      athletes30: stats.athletes30,
+      days: stats.days,
+      feedback: stats.feedback,
+    });
   }
 }

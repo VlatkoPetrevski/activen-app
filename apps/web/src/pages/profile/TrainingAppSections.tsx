@@ -1,3 +1,4 @@
+import { useMe } from "../../auth/AuthContext.js";
 import { useI18n } from "../../i18n/I18nContext.js";
 import type { SettingsEditor } from "../../settings/useSettingsEditor.js";
 import { Section } from "./Section.js";
@@ -29,6 +30,7 @@ export function PlanningSection({ editor }: { editor: SettingsEditor }) {
 /** Profile › Notifications: the morning briefing email and the nightly sleep need. */
 export function NotificationsSection({ editor }: { editor: SettingsEditor }) {
   const { t } = useI18n();
+  const me = useMe();
   const { settings, save, saving } = editor;
   return (
     <Section
@@ -72,6 +74,22 @@ export function NotificationsSection({ editor }: { editor: SettingsEditor }) {
           />
         </div>
         <p className="small muted">{t("profile.briefingHint")}</p>
+      </div>
+      <div className="setting-group">
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={settings.aiBriefing}
+            disabled={saving || (!me.entitlements.aiBriefing && !settings.aiBriefing)}
+            aria-describedby="ai-consent"
+            onChange={(e) => void save({ aiBriefing: e.target.checked })}
+          />
+          {t("ai.setting")}
+          {!me.entitlements.aiBriefing && <span className="chip tiny">{t("ai.planOnly")}</span>}
+        </label>
+        <p id="ai-consent" className="small muted">
+          {t("ai.consent")}
+        </p>
       </div>
       <div className="setting-group">
         <div className="setting-row">

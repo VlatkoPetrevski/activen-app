@@ -106,6 +106,28 @@ describe("platform dashboard", () => {
     expect(
       await screen.findByRole("img", { name: /^Извори на активности: Garmin/ }),
     ).toBeInTheDocument();
+
+    // Revenue: MRR, our share, tiers, churn and trials; MRR by month; coaches; countries.
+    await user.click(screen.getByRole("tab", { name: "Приходи" }));
+    expect((await screen.findAllByText("Наш дел (MRR)")).length).toBeGreaterThan(0);
+    for (const label of ["MRR", "Платени спортисти", "ARPU", "Отказ (30 дена)", "Пробен → платен"])
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.getByRole("img", { name: /^MRR по месец/ })).toBeInTheDocument();
+    const coaches = screen.getByRole("table", { name: "Тренери по приход" });
+    expect(within(coaches).getAllByRole("row").length).toBeGreaterThan(2);
+    expect(within(coaches).getByRole("rowheader", { name: "Марко Стојанов" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Приход по држава" })).toHaveTextContent(
+      "Северна Македонија",
+    );
+    expect(screen.getByText(/Оспорени/)).toBeInTheDocument();
+
+    // AI: cost against the budget, per tip, use per day, feedback.
+    await user.click(screen.getByRole("tab", { name: "AI" }));
+    expect(await screen.findByText("Потрошено овој месец")).toBeInTheDocument();
+    expect(screen.getByText(/^од .*20.* буџет \(\d+ %\)$/)).toBeInTheDocument();
+    expect(screen.getByText("claude-haiku-5-5")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^Совети по ден/ })).toBeInTheDocument();
+    expect(screen.getByText("412 да · 37 не")).toBeInTheDocument();
   });
 
   it("is not part of the athlete and coach app", async () => {

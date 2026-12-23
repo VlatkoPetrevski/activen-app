@@ -34,7 +34,10 @@ import type {
   ProfileDto,
   GoalDto,
   TeamInsightsDto,
+  AdminAiDto,
   AdminOverviewDto,
+  AdminRevenueDto,
+  AiAdviceDto,
   SecondStepDto,
   SecurityDto,
   PasskeyDto,
@@ -208,6 +211,11 @@ export interface Api {
   coachInsights(): Promise<TeamInsightsDto>;
   /** Platform statistics for operators (role admin). */
   adminOverview(): Promise<AdminOverviewDto>;
+  adminRevenue(): Promise<AdminRevenueDto>;
+  adminAi(): Promise<AdminAiDto>;
+  /** Only the AI advice of a morning (asked again while it is being written). */
+  briefingAi(date?: LocalDate): Promise<AiAdviceDto>;
+  briefingAiFeedback(date: LocalDate, value: 1 | -1 | null): Promise<void>;
   inviteAthlete(email: string): Promise<void>;
   athleteCalendar(athleteId: string, from: LocalDate, to: LocalDate): Promise<CalendarDto>;
   /** One activity of a coached athlete (requires the activities consent). */

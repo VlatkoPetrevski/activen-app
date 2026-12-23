@@ -14,3 +14,4 @@ export * from "./zones.js";
 export * from "./goals.js";
 export * from "./team.js";
 export * from "./admin.js";
+export * from "./revenue.js";

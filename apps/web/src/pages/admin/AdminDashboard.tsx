@@ -15,6 +15,7 @@ import { useState } from "react";
 import { Tabs } from "../../ui/Tabs.js";
 import { HelpHeading } from "../../ui/HelpHeading.js";
 import { TableScroll } from "../../ui/TableScroll.js";
+import { AiTab, RevenueTab } from "./AdminRevenue.js";
 
 const weekLabel = (d: string) => `${Number(d.slice(8))}.${Number(d.slice(5, 7))}`;
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -709,7 +710,7 @@ function StepUpGate({ onConfirmed }: { onConfirmed(): void }) {
 /** The operators' view of the platform: aggregates only, refreshed every few minutes. */
 export function AdminDashboard() {
   const api = useApi();
-  const { t, f } = useI18n();
+  const { t, f, locale } = useI18n();
   const query = useQuery({
     queryKey: ["admin", "overview"],
     queryFn: () => api.adminOverview(),
@@ -732,10 +733,16 @@ export function AdminDashboard() {
                 label={t("admin.title")}
                 tabs={[
                   { key: "overview", title: t("admin.tab.overview"), content: <Overview d={d} /> },
+                  {
+                    key: "revenue",
+                    title: t("admin.tab.revenue"),
+                    content: <RevenueTab countryName={(c) => countryName(locale, c, t)} />,
+                  },
                   { key: "users", title: t("admin.tab.users"), content: <Users d={d} /> },
                   { key: "regions", title: t("admin.tab.regions"), content: <Regions d={d} /> },
                   { key: "coaches", title: t("admin.tab.coaches"), content: <Coaches d={d} /> },
                   { key: "activity", title: t("admin.tab.activity"), content: <Activity d={d} /> },
+                  { key: "ai", title: "AI", content: <AiTab /> },
                 ]}
               />
               <p className="tiny muted">

@@ -708,6 +708,11 @@ textarea.input {
   color: var(--good);
   border-color: transparent;
 }
+.alert.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: transparent;
+}
 .alert.info {
   background: var(--teal-soft);
   color: var(--teal);
@@ -5318,4 +5323,69 @@ div.import-report {
 }
 .zone-edit-bpm {
   min-width: 56px;
+}
+
+/* AI tip in the morning briefing (ADR-0018): a quiet teal panel under ActiveN's own advice. */
+.ai-advice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  color: var(--text);
+}
+.ai-advice.pending {
+  color: var(--muted);
+}
+.ai-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal);
+}
+.ai-text {
+  margin: 0;
+  line-height: 1.55;
+}
+.ai-foot {
+  gap: 6px;
+}
+.ai-foot .icon-btn[aria-pressed="true"] {
+  color: var(--teal);
+  background: var(--surface);
+}
+.ai-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.ai-hint a {
+  color: var(--primary-deep);
+  font-weight: 600;
+}
+/* Coaches and payments: label and amount on one line. */
+.money-list {
+  margin: 0 0 12px;
+  display: grid;
+  gap: 6px;
+}
+.money-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 4px;
+}
+.money-list dt {
+  color: var(--muted);
+}
+.money-list dd {
+  margin: 0;
+  font-weight: 700;
 }

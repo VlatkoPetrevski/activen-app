@@ -175,4 +175,11 @@ export const helpEn = {
     "Heart-rate reserve: max HR − resting heart rate. %HRR zones (Karvonen) take resting heart rate into account.",
   "term.lthr":
     "Lactate-threshold heart rate: the highest heart rate you can hold for about 30–60 minutes. It comes from a test or the watch.",
+  "help.adminRevenue":
+    "MRR is the monthly revenue of all paid subscriptions (yearly ones divided by 12). Our share is all of Plan and 15 % (at least €3) of a coaching subscription.\n\nTrials do not count until they start paying. A canceled subscription counts until its paid period ends.",
+  "term.mrr": "Monthly Recurring Revenue from subscriptions.",
+  "term.arpu": "Average Revenue Per User: MRR divided by the paying athletes.",
+  "term.churn": "Percent of those paying 30 days ago who canceled.",
+  "term.ltv":
+    "Lifetime Value: an estimate of what one athlete pays in total (ARPU ÷ monthly churn).",
 } as const;

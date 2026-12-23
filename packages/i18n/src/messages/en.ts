@@ -227,6 +227,7 @@ export const en = {
   "email.briefing.change": "Change: {change}",
   "email.briefing.enter": "Your watch did not record last night? Enter your sleep here: {url}",
   "email.briefing.open": "Open today: {url}",
+  "email.briefing.ai": "Today's tip (AI): {text}",
   "email.briefing.footer":
     "You get this email because the morning briefing is on in Profile › Notifications. Turn it off there at any time.",
   "disclaimer.nutrition":

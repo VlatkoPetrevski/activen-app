@@ -32,23 +32,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { setLocale, setUnitSystem } = useI18n();
   const [status, setStatus] = useState<Status>("loading");
   const [me, setMe] = useState<MeDto | null>(null);
-  const themeApplied = useRef(false);
+  const deviceApplied = useRef(false);
+  const sessionGen = useRef(0);
 
   const reload = useCallback(async () => {
+    // Only the latest reload counts: an older answer (a save that finished late) must not undo
+    // a newer one, and none that started before a sign-out may sign the person back in.
+    const session = ++sessionGen.current;
     try {
       const next = await api.me();
+      if (session !== sessionGen.current) return null;
       setMe(next);
       setStatus("signedIn");
-      if (next.settings.locale && isLocale(next.settings.locale)) setLocale(next.settings.locale);
       setUnitSystem(next.settings.unitSystem);
-      // The saved scheme applies once per sign-in; later changes are applied by the profile
-      // itself at once, so a slow reload can never switch back to an older choice.
-      if (!themeApplied.current) {
-        themeApplied.current = true;
+      // The saved language and color scheme apply once per sign-in. Later changes are applied
+      // on this device at once by the switch itself, so a save that finishes late can never
+      // switch back to an older choice.
+      if (!deviceApplied.current) {
+        deviceApplied.current = true;
+        if (next.settings.locale && isLocale(next.settings.locale)) setLocale(next.settings.locale);
         applyAppearance(next.settings.appearance ?? "auto");
       }
       return next;
     } catch {
+      if (session !== sessionGen.current) return null;
       setMe(null);
       setStatus("signedOut");
       return null;
@@ -70,9 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [api]);
 
   const signOut = useCallback(async () => {
+    sessionGen.current += 1;
     await api.signOut().catch(() => undefined);
     queryClient.clear();
-    themeApplied.current = false;
+    deviceApplied.current = false;
     setMe(null);
     setStatus("signedOut");
   }, [api, queryClient]);

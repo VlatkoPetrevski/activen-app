@@ -28,7 +28,10 @@ import type {
   ProfileDto,
   GoalDto,
   TeamInsightsDto,
+  AdminAiDto,
   AdminOverviewDto,
+  AdminRevenueDto,
+  AiAdviceDto,
   SecondStepDto,
   SecurityDto,
   PasskeyDto,
@@ -344,6 +347,15 @@ export class HttpApi implements Api {
   coachAnalytics = () => this.request<AnalyticsSummaryDto[]>("GET", "/v1/coach/analytics");
   coachInsights = () => this.request<TeamInsightsDto>("GET", "/v1/coach/insights");
   adminOverview = () => this.request<AdminOverviewDto>("GET", "/v1/admin/overview");
+  adminRevenue = () => this.request<AdminRevenueDto>("GET", "/v1/admin/revenue");
+  adminAi = () => this.request<AdminAiDto>("GET", "/v1/admin/ai");
+  briefingAi = (date?: LocalDate) =>
+    this.request<AiAdviceDto>(
+      "GET",
+      date ? `/v1/me/briefing/ai?date=${date}` : "/v1/me/briefing/ai",
+    );
+  briefingAiFeedback = (date: LocalDate, value: 1 | -1 | null) =>
+    this.request<undefined>("PUT", `/v1/me/briefing/ai/${date}/feedback`, { value });
   athleteAnalytics = (athleteId: string) =>
     this.request<AthleteAnalyticsDto>("GET", `/v1/coach/athletes/${athleteId}/analytics`);
   athleteActivity = (athleteId: string, id: string) =>

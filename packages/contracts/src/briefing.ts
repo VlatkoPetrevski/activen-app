@@ -44,6 +44,23 @@ export interface BriefingDto {
   /** Today's values merged across sources (each value keeps its source); null without data. */
   today: WellnessDay | null;
   morningInput: MorningInputDto | null;
+  /** The AI-written advice (ADR-0018); absent where it does not apply (demo, older clients). */
+  ai?: AiAdviceDto;
+}
+
+/**
+ * The morning's AI advice. The decision stays ActiveN's (`advice`); the AI only explains it and
+ * says how to carry it out today.
+ * - ready: written (text);
+ * - pending: being written, ask again shortly;
+ * - off: the athlete has not switched it on;
+ * - locked: part of Plan / Coach;
+ * - unavailable: not today (no data, not configured, monthly budget used, or it failed).
+ */
+export interface AiAdviceDto {
+  status: "ready" | "pending" | "off" | "locked" | "unavailable";
+  text: string | null;
+  feedback: -1 | 1 | null;
 }
 
 /** Days of wellness and activities the briefing needs before the assessed morning. */

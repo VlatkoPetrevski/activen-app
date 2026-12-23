@@ -19,7 +19,10 @@ import {
   sortByAttention,
   teamInsights,
   type TeamInsightsDto,
+  type AdminAiDto,
   type AdminOverviewDto,
+  type AdminRevenueDto,
+  type AiAdviceDto,
   type PasskeyChallengeDto,
   type PasskeyDto,
   type SecurityDto,
@@ -74,6 +77,9 @@ import {
   type PersonalProfile,
   type VendorProfile,
   type ZoneBasis,
+  entitlements,
+  PLAN_PRICE_CENTS,
+  type Subscription,
 } from "@activen/domain";
 import { createTranslator, type MessageKey } from "@activen/i18n";
 import {
@@ -87,7 +93,8 @@ import {
   type PlanPatch,
   type SettingsInput,
 } from "./api.js";
-import { demoAdminOverview } from "./demo-admin.js";
+import { demoAiText } from "./demo-ai.js";
+import { demoAdminAi, demoAdminOverview, demoAdminRevenue } from "./demo-admin.js";
 import type { Place } from "../lib/location.js";
 
 type Persona = "athlete" | "coach" | "admin";
@@ -113,6 +120,10 @@ interface DemoAthlete {
   personal?: PersonalProfile;
   avatar?: { version: string; url: string } | null;
   passwordSet?: boolean;
+  /** The demo athlete tries Plan (14-day trial); undefined = the default trial. */
+  subscriptions?: Subscription[];
+  /** Feedback on the demo AI advice, per morning. */
+  aiFeedback?: Map<LocalDate, 1 | -1>;
 }
 
 /** What the demo watch (a Garmin) reports about the signed-in athlete. */
@@ -684,6 +695,7 @@ export class DemoApi implements Api {
           },
         ],
         settings: a.settings,
+        entitlements: entitlements([], this.now().toISOString()),
       });
     }
     const a = this.me_();
@@ -702,8 +714,74 @@ export class DemoApi implements Api {
       },
       identities: [identity],
       settings: a.settings,
+      entitlements: entitlements(coach ? [] : this.subscriptionsOf(a), this.now().toISOString()),
     });
   };
+  /** The demo athlete is on day 3 of a Plan trial, so the AI advice can be tried. */
+  private subscriptionsOf(a: DemoAthlete): Subscription[] {
+    a.subscriptions ??= [
+      {
+        id: "demo-sub",
+        userId: a.id,
+        tier: "plan",
+        coachId: null,
+        priceCents: PLAN_PRICE_CENTS.month,
+        interval: "month",
+        status: "trialing",
+        startedAt: new Date(this.now().getTime() - 3 * 86_400_000).toISOString(),
+        trialEndsAt: new Date(this.now().getTime() + 11 * 86_400_000).toISOString(),
+        currentPeriodEnd: new Date(this.now().getTime() + 11 * 86_400_000).toISOString(),
+        canceledAt: null,
+      },
+    ];
+    return a.subscriptions;
+  }
+  /**
+   * The demo's AI advice: written from the same facts by a template (no AI in the demo), with
+   * the same gates as the server: paid tier, switched on, today only.
+   */
+  private aiFor(a: DemoAthlete, b: BriefingDto): AiAdviceDto {
+    const none = (status: AiAdviceDto["status"]): AiAdviceDto => ({
+      status,
+      text: null,
+      feedback: null,
+    });
+    if (!entitlements(this.subscriptionsOf(a), this.now().toISOString()).aiBriefing)
+      return none("locked");
+    if (!a.settings.aiBriefing) return none("off");
+    if (b.calendarDate !== this.today() || (b.readiness.score === null && !b.planEntry))
+      return none("unavailable");
+    return {
+      status: "ready",
+      text: demoAiText(b, a.settings.locale === "en" ? "en" : "mk"),
+      feedback: a.aiFeedback?.get(b.calendarDate) ?? null,
+    };
+  }
+  briefingAi = async (date?: LocalDate) => {
+    const a = this.me_();
+    return this.delay(this.aiFor(a, this.briefingFor(a, date ?? this.today())));
+  };
+  briefingAiFeedback = async (date: LocalDate, value: 1 | -1 | null) => {
+    const a = this.me_();
+    a.aiFeedback ??= new Map();
+    if (value === null) a.aiFeedback.delete(date);
+    else a.aiFeedback.set(date, value);
+    await this.delay(undefined);
+  };
+  adminRevenue = async (): Promise<AdminRevenueDto> => {
+    this.adminGate();
+    return this.delay(demoAdminRevenue(this.now()));
+  };
+  adminAi = async (): Promise<AdminAiDto> => {
+    this.adminGate();
+    return this.delay(demoAdminAi(this.now()));
+  };
+  private adminGate() {
+    if (this.persona !== "admin") throw new ApiError(403, "Requires role: admin");
+    const verified = this.sec().verifiedAt;
+    if (!verified || this.now().getTime() - Date.parse(verified) > 12 * 3600_000)
+      throw new ApiError(403, "Confirm with your passkey", "step_up_required");
+  }
   updateProfile = async (displayName: string) => {
     this.me_().name = displayName.trim();
     return (await this.me()).user;
@@ -835,8 +913,11 @@ export class DemoApi implements Api {
     const w = buildDemoWeather();
     return this.delay(place?.name ? { ...w, location: { ...w.location, name: place.name } } : w);
   };
-  briefing = async (date?: LocalDate) =>
-    this.delay(this.briefingFor(this.me_(), date ?? this.today()));
+  briefing = async (date?: LocalDate) => {
+    const a = this.me_();
+    const b = this.briefingFor(a, date ?? this.today());
+    return this.delay({ ...b, ai: this.aiFor(a, b) });
+  };
   saveMorningInput = async (date: LocalDate, input: MorningInputDto) => {
     const a = this.me_();
     const today = this.today();
