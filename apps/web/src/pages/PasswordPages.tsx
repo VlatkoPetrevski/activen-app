@@ -211,6 +211,7 @@ export function ConfirmRegistrationPage() {
         <SecondStep step={step} onDone={finish} onRestart={() => navigate("/sign-in")} />
       ) : error ? (
         <>
+          <h1>{t("auth.confirm.title")}</h1>
           <div className="alert error" role="alert">
             {error}
           </div>
@@ -220,6 +221,7 @@ export function ConfirmRegistrationPage() {
         </>
       ) : (
         <>
+          <h1>{t("auth.confirm.title")}</h1>
           <p>{t("auth.confirm.working")}</p>
           <Loading />
         </>

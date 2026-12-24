@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { DemoApi } from "../api/demo.js";
 import { HttpApi } from "../api/http.js";
 import { App } from "../app/App.js";
+import { finishDeepLink, parseDeepLink, prepareDeepLink } from "../demo/deepLink.js";
 import { adminRoutes } from "./routes.js";
 
 /**
@@ -18,9 +19,22 @@ const currentLocale = () => (document.documentElement.lang === "en" ? "en" : "mk
 const api = demo ? new DemoApi(currentLocale) : new HttpApi(import.meta.env.VITE_API_URL ?? "");
 
 const root = document.getElementById("root");
-if (root)
-  createRoot(root).render(
+
+async function start(element: HTMLElement) {
+  // The demo can open one screen directly (screens.html): who, where, which section.
+  const link = demo ? parseDeepLink(location.search, location.hash) : null;
+  const initialPath = link ? await prepareDeepLink(link, api).catch(() => null) : null;
+  createRoot(element).render(
     <StrictMode>
-      <App api={api} routing={demo ? "memory" : "browser"} routes={adminRoutes} />
+      <App
+        api={api}
+        routing={demo ? "memory" : "browser"}
+        routes={adminRoutes}
+        initialPath={initialPath ?? "/"}
+      />
     </StrictMode>,
   );
+  if (link) void finishDeepLink(link);
+}
+
+if (root) void start(root);

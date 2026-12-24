@@ -194,6 +194,10 @@ export function SignInPage() {
         >
           <Icon name="clipboard" size={16} /> {t("auth.demo.coach")}
         </button>
+        {/* Demo only: every screen in a list, to open and test one by one. */}
+        <a className="btn btn-ghost" href="./screens.html">
+          {t("auth.demo.screens")}
+        </a>
       </div>
     </section>
   );

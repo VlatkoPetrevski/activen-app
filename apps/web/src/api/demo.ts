@@ -541,6 +541,8 @@ export class DemoApi implements Api {
   providers: Api["providers"] = () =>
     this.delay({ google: false, apple: false, email: false, password: true });
   restoreSession = async () => {
+    // Already signed in this page view (the operator, opened directly from screens.html).
+    if (this.persona) return true;
     const persona = storage.get();
     if (!persona) return false;
     await this.signInDemo(persona);

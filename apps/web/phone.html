@@ -162,6 +162,7 @@
   <body>
     <header>
       <a id="back" href="./index.html">← Приказ на компјутер</a>
+      <a id="screens" href="./screens.html">Сите екрани</a>
       <label>
         <span id="deviceLabel">Уред</span>
         <select id="device">
@@ -250,7 +251,9 @@
             status.appendChild(icons);
             var bar = h < 700 ? 20 : 47;
             var frame = document.createElement("iframe");
-            frame.src = "./index.html";
+            // screens.html opens one screen in the phone: ?src=?as=…&to=… (same-site only).
+            var src = new URLSearchParams(location.search).get("src");
+            frame.src = "./index.html" + (src && src.charAt(0) === "?" ? src : "");
             frame.width = String(w);
             frame.height = String(h - bar);
             frame.title = both ? text.frame + " — " + (i ? text.coach : text.athlete) : text.frame;

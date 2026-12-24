@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="mk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <title>ActiveN админ — екрани за тестирање</title>
+    <!-- Demo only: every screen in one list, to open and test one by one (src/demo/screens.ts). -->
+    <style>
+      :root {
+        --bg: #fbf7f2;
+        --card: #ffffff;
+        --ink: #2b2520;
+        --muted: #5f544c;
+        --line: #e2d6c9;
+        --primary: #b5482b;
+        --teal: #1e5a5e;
+        --good: #1f6b3a;
+        --bad: #a3321b;
+        color-scheme: light;
+        font-family:
+          "Nunito",
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        padding: 12px 20px;
+        background: var(--teal);
+        color: #fff;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      header label {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        font-size: 14px;
+      }
+      header select,
+      header button {
+        font: inherit;
+        font-size: 14px;
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+        cursor: pointer;
+      }
+      header select option {
+        color: var(--ink);
+      }
+      .meter {
+        flex: 1 1 200px;
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+      }
+      .track {
+        height: 8px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.25);
+        overflow: hidden;
+      }
+      #bar {
+        height: 100%;
+        width: 0;
+        background: #fff;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 16px 20px 60px;
+      }
+      .intro {
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      h2 {
+        margin: 28px 0 10px;
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      ol.screens {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .screen {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+        border-left: 5px solid var(--line);
+      }
+      .screen.ok {
+        border-left-color: var(--good);
+      }
+      .screen.problem {
+        border-left-color: var(--bad);
+      }
+      .head {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .num {
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #f1e7dc;
+        font-weight: 800;
+        font-size: 13px;
+        flex: none;
+      }
+      .what {
+        flex: 1 1 260px;
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+      }
+      .what span {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+      }
+      .btn {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--primary);
+        border: 1.5px solid var(--primary);
+      }
+      .btn:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #e9a43a;
+        outline-offset: 2px;
+      }
+      .result {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+        flex-wrap: wrap;
+        padding-left: 40px;
+      }
+      .result select {
+        font: inherit;
+        font-size: 14px;
+        padding: 5px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+      }
+      .result textarea {
+        flex: 1 1 300px;
+        font: inherit;
+        font-size: 14px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        resize: vertical;
+        min-height: 36px;
+      }
+      .tools {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 24px;
+      }
+      .tools button {
+        font: inherit;
+        font-size: 14px;
+        padding: 7px 14px;
+        border-radius: 8px;
+        border: 1.5px solid var(--teal);
+        background: #fff;
+        color: var(--teal);
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .tools button.primary {
+        background: var(--teal);
+        color: #fff;
+      }
+      #out {
+        width: 100%;
+        min-height: 160px;
+        margin-top: 8px;
+        font:
+          13px ui-monospace,
+          monospace;
+      }
+      @media (max-width: 600px) {
+        .result {
+          padding-left: 0;
+        }
+      }
+    </style>
+  </head>
+  <body data-app="admin">
+    <header>
+      <h1>ActiveN админ — екрани за тестирање</h1>
+      <label
+        >Тема
+        <select id="theme">
+          <option value="auto">Авто</option>
+          <option value="light">Светла</option>
+          <option value="dark">Темна</option>
+          <option value="sun">Сонце</option>
+        </select>
+      </label>
+      <label
+        >Јазик
+        <select id="lang">
+          <option value="mk">MK</option>
+          <option value="en">EN</option>
+        </select>
+      </label>
+      <div class="meter">
+        <span id="progress"></span>
+        <div class="track" role="progressbar" aria-label="Тестирани екрани" aria-valuemin="0">
+          <div id="bar"></div>
+        </div>
+      </div>
+    </header>
+    <main>
+      <p class="intro">
+        Секој ред отвора еден екран директно, со примерни податоци: <b>Отвори</b> на компјутер (нов
+        таб) или <b>Телефон</b> во рамка со големина на телефон. Админ се отвора со passkey
+        автоматски. Тестирај, па означи „Во ред“ или „Проблем“ и напиши што не е во ред. Резултатите
+        се чуваат во овој прелистувач; на крајот притисни <b>Копирај извештај</b> и залепи го во
+        разговорот.
+      </p>
+      <div id="list"></div>
+      <div class="tools">
+        <button type="button" id="copy" class="primary">Копирај извештај</button>
+        <button type="button" id="reset">Избриши резултати</button>
+        <a class="btn ghost" href="./index.html">Админ демо</a>
+        <span id="status" role="status"></span>
+      </div>
+      <textarea id="out" hidden aria-label="Извештај"></textarea>
+    </main>
+    <script type="module" src="/src/demo/screens-page.ts"></script>
+  </body>
+</html>

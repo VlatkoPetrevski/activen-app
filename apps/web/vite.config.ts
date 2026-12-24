@@ -102,13 +102,21 @@ export default defineConfig(({ mode }) => ({
   build: {
     sourcemap: mode !== "demo" && mode !== "admin-demo",
     target: "es2022",
-    // The demo also ships phone.html: the same app in a phone-sized frame.
+    // The demo also ships phone.html (the app in a phone-sized frame) and screens.html (every
+    // screen in a list, to open and test one by one).
     ...(mode === "demo" && {
-      rollupOptions: { input: { main: "index.html", phone: "phone.html" } },
+      rollupOptions: {
+        input: { main: "index.html", phone: "phone.html", screens: "screens.html" },
+      },
     }),
     ...(ADMIN_MODES.has(mode) && {
       outDir: "dist-admin",
-      rollupOptions: { input: { admin: "admin.html" } },
+      rollupOptions: {
+        input: {
+          admin: "admin.html",
+          ...(mode === "admin-demo" && { screens: "admin-screens.html" }),
+        },
+      },
     }),
   },
   test: {

@@ -28,16 +28,19 @@ export function App({
   api,
   routing,
   routes,
+  initialPath = "/",
 }: {
   api: Api;
   routing: "browser" | "memory";
+  /** Where the memory router starts (the demo's direct links to one screen). */
+  initialPath?: string;
   /** The athlete and coach app (./routes) or the platform app (src/admin): separate builds. */
   routes: RouteObject[];
 }) {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() =>
     routing === "memory"
-      ? createMemoryRouter(routes, { initialEntries: ["/"] })
+      ? createMemoryRouter(routes, { initialEntries: [initialPath] })
       : createBrowserRouter(routes),
   );
   return (
