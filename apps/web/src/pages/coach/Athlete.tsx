@@ -119,7 +119,17 @@ export function CoachAthletePage() {
       )}
       {shared ? (
         <QueryView query={progress}>
-          {(data) => <ProgressView data={data} activities={weekActivities} />}
+          {(data) => (
+            <ProgressView
+              data={data}
+              activities={weekActivities}
+              plan={target}
+              mixLink={(group) => ({
+                to: `/coach/analytics/${athleteId}`,
+                state: { group },
+              })}
+            />
+          )}
         </QueryView>
       ) : (
         <div className="alert info">{t("coachApp.notShared", { name: row.displayName })}</div>

@@ -38,6 +38,7 @@ export function WeeklyExplorer({
   format,
   unit,
   activities,
+  secondary,
 }: {
   /** Oldest first, one per week (Monday–Sunday). */
   weeks: PeriodSummary[];
@@ -45,6 +46,8 @@ export function WeeklyExplorer({
   format(v: number): string;
   unit: string;
   activities: WeekActivities;
+  /** A second, quieter figure under each bar's value (load bars: km, or hours without distance). */
+  secondary?: (week: PeriodSummary) => string;
 }) {
   const { t, f } = useI18n();
   const id = useId();
@@ -52,6 +55,25 @@ export function WeeklyExplorer({
   const [selected, setSelected] = useState(last);
   const [open, setOpen] = useState<number | null>(last);
   const [month, setMonth] = useState(() => monthKey(weeks[last]?.to ?? weeks[last]?.from ?? ""));
+  // A day picked in the calendar: the week's details show only that day.
+  const [day, setDay] = useState<LocalDate | null>(null);
+
+  // The calendar marks the days with activities (nothing when the athlete doesn't share them).
+  const gridFrom = weekStart(`${month}-01` as LocalDate);
+  const gridTo = addDays(gridFrom, 7 * 6 - 1);
+  const monthList = useQuery({
+    queryKey: [...activities.key, "month", gridFrom],
+    queryFn: () => activities.load(gridFrom, gridTo),
+    enabled: Boolean(month),
+  });
+  const byDay = useMemo(() => {
+    const m = new Map<LocalDate, ActivityDto[]>();
+    for (const a of monthList.data ?? []) {
+      if (a.deleted) continue;
+      m.set(a.calendarDate, [...(m.get(a.calendarDate) ?? []), a]);
+    }
+    return m;
+  }, [monthList.data]);
 
   const byStart = useMemo(() => new Map(weeks.map((w, i) => [w.from, i])), [weeks]);
   const first = Math.max(0, Math.min(selected - (WINDOW - 1), weeks.length - WINDOW));
@@ -61,6 +83,7 @@ export function WeeklyExplorer({
   const choose = (i: number) => {
     setSelected(i);
     setOpen(i);
+    setDay(null);
     const w = weeks[i];
     if (w) setMonth(monthKey(w.to));
   };
@@ -79,7 +102,10 @@ export function WeeklyExplorer({
                   type="button"
                   className={`wx-bar${i === open ? " open" : ""}${i === last ? " current" : ""}`}
                   aria-pressed={i === open}
-                  onClick={() => setOpen(i === open ? null : i)}
+                  onClick={() => {
+                    setDay(null);
+                    setOpen(i === open ? null : i);
+                  }}
                 >
                   {/* The name is the visible text (WCAG 2.5.3): "Week 23–29.11: 49 km". */}
                   <span className="wx-range">
@@ -91,6 +117,12 @@ export function WeeklyExplorer({
                     {format(v)}
                     {unit && <span className="sr-only"> {unit}</span>}
                   </span>
+                  {secondary && (
+                    <span className="wx-secondary num">
+                      <span className="sr-only">, </span>
+                      {secondary(w)}
+                    </span>
+                  )}
                   <span className="wx-track" aria-hidden="true">
                     <span
                       className="wx-fill"
@@ -123,6 +155,13 @@ export function WeeklyExplorer({
             const i = byStart.get(start);
             if (i !== undefined) choose(i);
           }}
+          byDay={byDay}
+          onDay={(d) => {
+            const i = byStart.get(weekStart(d));
+            if (i === undefined) return;
+            choose(i);
+            setDay(d);
+          }}
           labelId={`${id}-month`}
           t={t}
           f={f}
@@ -132,7 +171,12 @@ export function WeeklyExplorer({
         <WeekDetails
           week={weeks[open]}
           activities={activities}
-          onClose={() => setOpen(null)}
+          day={day}
+          onAllWeek={() => setDay(null)}
+          onClose={() => {
+            setDay(null);
+            setOpen(null);
+          }}
           f={f}
         />
       )}
@@ -150,6 +194,8 @@ function MonthWeeks({
   isSelected,
   total,
   onPick,
+  byDay,
+  onDay,
   labelId,
   t,
   f,
@@ -163,6 +209,9 @@ function MonthWeeks({
   isSelected(start: LocalDate): boolean;
   total(start: LocalDate): string;
   onPick(start: LocalDate): void;
+  /** Activities by day: those days are marked and open that day. */
+  byDay: Map<LocalDate, ActivityDto[]>;
+  onDay(day: LocalDate): void;
   labelId: string;
   t: ReturnType<typeof useI18n>["t"];
   f: ReturnType<typeof useI18n>["f"];
@@ -237,8 +286,24 @@ function MonthWeeks({
               />
               {Array.from({ length: 7 }, (_, i) => {
                 const d = addDays(start, i);
-                return (
-                  <span key={d} className={monthKey(d) === month ? "" : "out"} aria-hidden="true">
+                const done = ok ? byDay.get(d) : undefined;
+                const cls = monthKey(d) === month ? "" : "out";
+                return done ? (
+                  <button
+                    key={d}
+                    type="button"
+                    className={`wx-day has ${cls}`}
+                    aria-label={t("progress.week.day", {
+                      day: f.date(d, "weekday"),
+                      date: `${Number(d.slice(8))}.${Number(d.slice(5, 7))}`,
+                      count: done.length,
+                    })}
+                    onClick={() => onDay(d)}
+                  >
+                    {Number(d.slice(8))}
+                  </button>
+                ) : (
+                  <span key={d} className={cls} aria-hidden="true">
                     {Number(d.slice(8))}
                   </span>
                 );
@@ -257,11 +322,16 @@ function MonthWeeks({
 function WeekDetails({
   week,
   activities,
+  day,
+  onAllWeek,
   onClose,
   f,
 }: {
   week: PeriodSummary;
   activities: WeekActivities;
+  /** Only this day's activities (picked in the calendar). */
+  day: LocalDate | null;
+  onAllWeek(): void;
   onClose(): void;
   f: ReturnType<typeof useI18n>["f"];
 }) {
@@ -272,7 +342,7 @@ function WeekDetails({
     queryFn: () => activities.load(week.from, week.to),
   });
   const items = (list.data ?? [])
-    .filter((a) => !a.deleted)
+    .filter((a) => !a.deleted && (!day || a.calendarDate === day))
     .sort((a, b) => b.startTimeInSeconds - a.startTimeInSeconds);
   return (
     <section className="wx-week-details" aria-labelledby={id}>
@@ -300,6 +370,16 @@ function WeekDetails({
           <dd className="num">{f.number(week.totalTrainingLoad, 0)}</dd>
         </div>
       </dl>
+      {day && (
+        <div className="row wx-day-filter">
+          <strong>
+            {f.date(day, "weekday")}, {`${Number(day.slice(8))}.${Number(day.slice(5, 7))}`}
+          </strong>
+          <button type="button" className="btn btn-ghost btn-small" onClick={onAllWeek}>
+            {t("progress.week.all")}
+          </button>
+        </div>
+      )}
       {list.isPending ? (
         <p className="small muted">{t("common.loading")}</p>
       ) : list.data === null ? (

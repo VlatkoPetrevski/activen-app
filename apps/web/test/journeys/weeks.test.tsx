@@ -71,4 +71,65 @@ describe("week explorer", () => {
       expect.stringMatching(/^\/coach\/analytics\/[^/]+\/activities\//),
     );
   });
+
+  it("shows this week's plan beside the distance, marks activity days and opens a day", async () => {
+    const { user } = start();
+    await asAthlete(user);
+    await nav(user, "Напредок");
+    const toggle = await screen.findByRole("button", { name: /^Неделно растојание \(km\)/ });
+    expect(await within(toggle.parentElement!).findByText(/план \d+ km/)).toBeInTheDocument();
+    await user.click(toggle);
+    const region = screen.getByRole("region", { name: "Неделно растојание (km)" });
+    const days = await within(region).findAllByRole("button", { name: /активност/ });
+    expect(days.length).toBeGreaterThan(0);
+    await user.click(days[0]!);
+    const details = await within(region).findByRole("region", { name: /^Недела / });
+    const all = within(details).getByRole("button", { name: "Цела недела" });
+    const dayLinks = await within(details).findAllByRole("link");
+    await user.click(all);
+    expect(within(details).queryByRole("button", { name: "Цела недела" })).not.toBeInTheDocument();
+    expect((await within(details).findAllByRole("link")).length).toBeGreaterThanOrEqual(
+      dayLinks.length,
+    );
+  });
+
+  it("load bars show km (or hours) under the load", async () => {
+    const { user } = start();
+    await asAthlete(user);
+    await nav(user, "Напредок");
+    await user.click(await screen.findByRole("button", { name: /^Неделно оптоварување/ }));
+    const region = screen.getByRole("region", { name: "Неделно оптоварување" });
+    const bars = within(within(region).getByRole("group", { name: "Пет недели" })).getAllByRole(
+      "button",
+    );
+    expect(bars.at(-1)).toHaveAccessibleName(/km$/);
+  });
+
+  it("the activity mix opens a sport's activities, or lists them under the arrow", async () => {
+    const { user } = start();
+    await asAthlete(user);
+    await nav(user, "Напредок");
+    await user.click(await screen.findByRole("button", { name: /^Активности · 4 недели/ }));
+    const region = screen.getByRole("region", { name: "Активности · 4 недели" });
+    const arrow = within(region).getAllByRole("button", { name: /^Листај ги активностите/ })[0]!;
+    await user.click(arrow);
+    expect(arrow).toHaveAttribute("aria-expanded", "true");
+    const list = document.getElementById(arrow.getAttribute("aria-controls")!)!;
+    expect((await within(list).findAllByRole("link")).length).toBeGreaterThan(0);
+    await user.click(within(region).getAllByRole("link", { name: /^Види активности/ })[0]!);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /Активности/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("the coach's mix leads to the athlete's analytics with that sport chosen", async () => {
+    const { user } = start();
+    await asCoach(user);
+    await user.click((await screen.findAllByRole("link", { name: /Влатко Петревски/ }))[0]!);
+    await user.click(await screen.findByRole("button", { name: /^Активности · 4 недели/ }));
+    const region = screen.getByRole("region", { name: "Активности · 4 недели" });
+    await user.click(within(region).getAllByRole("link", { name: /^Види активности/ })[0]!);
+    const chosen = await screen.findByRole("button", { name: "Трчање", pressed: true });
+    expect(chosen).toBeInTheDocument();
+  });
 });

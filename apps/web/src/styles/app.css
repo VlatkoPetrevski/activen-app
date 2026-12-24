@@ -1084,8 +1084,8 @@ dialog.sheet::backdrop {
 }
 .wx-bar {
   display: grid;
-  grid-template-rows: auto 1fr;
-  grid-template-areas: "value" "track";
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "value" "secondary" "track";
   justify-items: center;
   gap: 4px;
   padding: 0;
@@ -1211,6 +1211,51 @@ dialog.sheet::backdrop {
 }
 .wx-week .out {
   color: var(--muted);
+}
+/* Days with activities: a dot under the date, tappable above the row's week button. */
+.wx-day {
+  position: relative;
+  z-index: 2;
+  justify-self: center;
+  min-width: 28px;
+  min-height: 30px;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wx-day.has::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.wx-day:hover {
+  background: var(--surface-2, var(--surface));
+}
+.wx-day:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.wx-secondary {
+  grid-area: secondary;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.1;
+}
+.wx-day-filter {
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 .wx-week-total {
   font-size: 11px;
@@ -2939,6 +2984,36 @@ button.cmp-cell:hover {
 }
 .flag-list li.bad > svg {
   color: var(--bad);
+}
+/* Activity mix: the name opens the sport's activities, the arrow lists them here. */
+.mix-row-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mix-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  flex: none;
+}
+.mix-toggle svg {
+  transition: transform 0.15s ease;
+}
+.mix-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.mix-row-list {
+  padding: 4px 0 8px 18px;
+}
+/* The plan beside a done value (Progress): same line, quieter. */
+.seg-done {
+  color: var(--text);
+  font-weight: 700;
+}
+.seg-plan {
+  color: var(--muted);
+  font-weight: 400;
 }
 .seg-line {
   display: flex;

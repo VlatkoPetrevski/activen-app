@@ -181,6 +181,8 @@ export function ActivityLine({
 /** What Today's "This week" passes: the week, and whether to open the filters at once. */
 export interface ActivitiesArrival {
   range?: { from: LocalDate; to: LocalDate };
+  /** From Progress' activity mix: that sport, last 4 weeks. */
+  group?: ActivityListFilter["group"];
   openFilters?: boolean;
 }
 
@@ -207,7 +209,13 @@ export function ActivitiesPage() {
   // filters of the last visit in this tab, so "back" from an activity keeps the list as it was.
   const arrival = location.state as ActivitiesArrival | null;
   const [filter, setFilter] = useState<ActivityListFilter>(() =>
-    arrival?.range ? { ...DEFAULT_FILTER, range: arrival.range } : savedFilter(),
+    arrival?.range || arrival?.group
+      ? {
+          ...DEFAULT_FILTER,
+          range: arrival.range ?? null,
+          group: arrival.group ?? DEFAULT_FILTER.group,
+        }
+      : savedFilter(),
   );
   const [draft, setDraft] = useState<ActivityListFilter>(filter);
   const [sheet, setSheet] = useState(Boolean(arrival?.openFilters));

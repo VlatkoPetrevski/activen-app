@@ -1,7 +1,7 @@
 import type { ActivityDto, WellnessDto } from "@activen/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useParams } from "react-router";
 import { useApi } from "../../../api/ApiContext.js";
 import { useI18n } from "../../../i18n/I18nContext.js";
 import { groupOf } from "../../../lib/plan.js";
@@ -29,12 +29,18 @@ function ActivityList({ athleteId, activities }: { athleteId: string; activities
     () => [...new Set(activities.map((a) => groupOf(a.activityType)))],
     [activities],
   );
-  const [group, setGroup] = useState<string>("all");
+  // From the athlete's activity mix: that sport, list in view.
+  const arrival = useLocation().state as { group?: string } | null;
+  const [group, setGroup] = useState<string>(arrival?.group ?? "all");
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (arrival?.group) listRef.current?.scrollIntoView?.({ block: "start" });
+  }, [arrival?.group]);
   const [limit, setLimit] = useState(10);
   const all = activities.filter((a) => group === "all" || groupOf(a.activityType) === group);
   const list = all.slice(0, limit);
   return (
-    <div className="stack">
+    <div className="stack" ref={listRef}>
       {groups.length > 1 && (
         <div className="chips" role="group" aria-label={t("activities.filters")}>
           {["all", ...groups].map((g) => (
