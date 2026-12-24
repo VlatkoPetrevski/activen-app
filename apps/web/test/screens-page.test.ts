@@ -53,6 +53,7 @@ describe("screens page", () => {
   it("puts the chosen theme and language into every link", async () => {
     await open("admin");
     expect(document.querySelectorAll("li.screen")).toHaveLength(count(ADMIN_SCREENS));
+    expect(document.querySelector("li.screen")!.querySelectorAll("a")).toHaveLength(1);
     const theme = document.getElementById("theme") as HTMLSelectElement;
     theme.value = "dark";
     theme.dispatchEvent(new Event("change"));

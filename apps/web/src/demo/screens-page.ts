@@ -117,7 +117,8 @@ function row(s: Screen, n: number): HTMLElement {
         el("strong", { textContent: s.name }),
         el("span", { textContent: s.check }),
       ),
-      el("div", { class: "actions" }, open, phone),
+      // The operator panel has no phone frame: only the computer view.
+      el("div", { class: "actions" }, ...(app === "admin" ? [open] : [open, phone])),
     ),
     el("div", { class: "result" }, verdict, note),
   );
