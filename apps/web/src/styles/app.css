@@ -459,6 +459,12 @@ textarea {
   color: var(--muted);
   cursor: pointer;
 }
+/* The X glyph fills its box more than the arrow's (12×12 vs 12×6 of 24): drawn smaller so both
+   read the same size. */
+.close-btn svg {
+  width: 16px;
+  height: 16px;
+}
 .close-btn:hover {
   background: var(--bg-sunken);
   color: var(--text);
