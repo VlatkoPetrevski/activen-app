@@ -105,6 +105,8 @@ export function WeeklyExplorer({
                   onClick={() => {
                     setDay(null);
                     setOpen(i === open ? null : i);
+                    // The calendar follows the bar: that week selected, its month shown.
+                    if (i !== open) setMonth(monthKey(w.to));
                   }}
                 >
                   {/* The name is the visible text (WCAG 2.5.3): "Week 23–29.11: 49 km". */}
@@ -151,7 +153,7 @@ export function WeeklyExplorer({
             const i = byStart.get(start);
             return i !== undefined && i >= first && i < first + WINDOW;
           }}
-          isSelected={(start) => byStart.get(start) === selected}
+          isSelected={(start) => byStart.get(start) === (open ?? selected)}
           total={(start) => {
             const i = byStart.get(start);
             const w = i === undefined ? undefined : weeks[i];

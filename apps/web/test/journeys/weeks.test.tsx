@@ -50,9 +50,15 @@ describe("week explorer", () => {
       await within(region).findByRole("heading", { name: `Недела ${range}` }),
     ).toBeInTheDocument();
 
-    // A bar opens and closes its week.
+    // A bar opens and closes its week; the calendar selects that week.
     await user.click(now[0]!);
     expect(now[0]).toHaveAttribute("aria-pressed", "true");
+    const barRange = /^Недела\s*(\S+?)\s*:/.exec(now[0]!.textContent ?? "")?.[1];
+    expect(barRange).toBeTruthy();
+    const row = within(region)
+      .getAllByRole("button", { name: new RegExp(`^Недела ${barRange} \\(`) })[0]!
+      .closest("li")!;
+    expect(row).toHaveClass("selected");
     await user.click(now[0]!);
     expect(within(region).queryByRole("region", { name: /^Недела / })).not.toBeInTheDocument();
   });
