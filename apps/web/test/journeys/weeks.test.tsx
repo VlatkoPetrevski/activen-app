@@ -135,7 +135,11 @@ describe("week explorer", () => {
     await user.click(await screen.findByRole("button", { name: /^Активности · 4 недели/ }));
     const region = screen.getByRole("region", { name: "Активности · 4 недели" });
     await user.click(within(region).getAllByRole("link", { name: /^Види активности/ })[0]!);
-    const chosen = await screen.findByRole("button", { name: "Трчање", pressed: true });
-    expect(chosen).toBeInTheDocument();
+    // On the analytics page (the summary on the athlete page has sport chips too).
+    const filters = await screen.findByRole("group", { name: "Филтри" });
+    expect(within(filters).getByRole("button", { name: "Трчање" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 });
