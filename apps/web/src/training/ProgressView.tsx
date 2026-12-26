@@ -2,7 +2,8 @@ import type { ProgressDto } from "@activen/contracts";
 import type { Kpis } from "@activen/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import type { LocalDate } from "@activen/domain";
+import { addDays, type LocalDate } from "@activen/domain";
+import { ProgressSummary } from "./ProgressSummary.js";
 import { ActivityLine } from "../pages/Activities.js";
 import { Link } from "react-router";
 import { groupOf } from "../lib/plan.js";
@@ -134,6 +135,17 @@ function MixRow({
   );
 }
 
+/** Whether the activities can be read (the summary computes from them); same query as the summary. */
+function useActivitiesShared(activities: WeekActivities, currentWeek: string | undefined): boolean {
+  const from = currentWeek ? addDays(currentWeek as LocalDate, -7 * 103) : "";
+  const query = useQuery({
+    queryKey: [...activities.key, "summary", from],
+    queryFn: () => activities.load(from as LocalDate, addDays(currentWeek as LocalDate, 6)),
+    enabled: Boolean(currentWeek),
+  });
+  return query.data !== null;
+}
+
 /** Where a row of the activity mix leads: the activities of that sport. */
 export type MixLink = (group: string) => { to: string; state: unknown };
 
@@ -168,11 +180,14 @@ export function ProgressView({
   const p: Kpis = data.previous4Weeks;
   const thisWeek = data.weeks.at(-1);
   const planned = usePlannedDistance(plan, thisWeek?.from, thisWeek?.to);
+  const sharedActivities = useActivitiesShared(activities, thisWeek?.from);
   if (data.weeks.every((w) => w.activityCount === 0)) return <Empty>{t("progress.empty")}</Empty>;
   const totalMix = data.mix.reduce((s, m) => s + m.count, 0) || 1;
   return (
     <div className="stack-l">
-      <section className="card">
+      {thisWeek && <ProgressSummary activities={activities} currentWeek={thisWeek.from} />}
+      {/* Without shared activities (a coach's view) the server's 4-week figures stand in. */}
+      <section className="card" hidden={sharedActivities}>
         <div className="card-title">
           <h2>{t("progress.last4")}</h2>
           <span className="tiny muted">{t("progress.vsPrevious")}</span>

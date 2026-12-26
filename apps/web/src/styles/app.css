@@ -3067,6 +3067,111 @@ button.cmp-cell:hover {
 .flag-list li.bad > svg {
   color: var(--bad);
 }
+/* Progress summary (Strava-like): sport, metric, range; weekly bars vs the previous period. */
+.ps-filters {
+  display: grid;
+  gap: 8px;
+}
+.ps-filter-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ps-seg {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ps-seg button {
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.ps-headline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.ps-total {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.ps-chart {
+  position: relative;
+}
+.ps-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 120px;
+  border-bottom: 1px solid var(--border);
+}
+.ps-bars.dense {
+  gap: 2px;
+}
+.ps-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.ps-fill {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--primary);
+  opacity: 0.75;
+}
+.ps-bar.current .ps-fill {
+  background: var(--accent);
+}
+.ps-bar:hover .ps-fill,
+.ps-bar.open .ps-fill {
+  opacity: 1;
+}
+.ps-bar.open {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  border-radius: 3px 3px 0 0;
+}
+.ps-bar:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.ps-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.ps-max {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  background: var(--surface);
+  padding-right: 4px;
+}
+.ps-week {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+.ps-week h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.ps-week .activity-line {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.ps-week .activity-line-meta {
+  display: inline;
+}
+.ps-week .activity-col {
+  display: none;
+}
 /* Activity mix: the name opens the sport's activities, the arrow lists them here. */
 .mix-row-head {
   display: flex;
