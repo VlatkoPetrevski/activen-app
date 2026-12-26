@@ -927,6 +927,23 @@ dialog.sheet::backdrop {
   color: var(--muted);
   text-decoration: none;
 }
+/* A day with activities opens them in a popup. */
+.day-item {
+  display: grid;
+}
+button.day-cell {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+button.day-cell:hover {
+  background: var(--bg-sunken);
+}
+button.day-cell:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
 .day-cell.is-today {
   background: var(--primary-soft);
   color: var(--text);

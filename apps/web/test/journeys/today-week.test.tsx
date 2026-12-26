@@ -21,6 +21,23 @@ describe("this week on Today", () => {
     expect(await screen.findByRole("heading", { level: 1, name: /Влатко/ })).toBeInTheDocument();
   });
 
+  it("a day with activities opens them in a popup; Back from an activity reopens it", async () => {
+    const { user } = start();
+    await asAthlete(user);
+    const days = await screen.findAllByRole("button", { name: / — (Завршено|Надвор од план)$/ });
+    const label = days[0]!.getAttribute("aria-label")!.replace(/ — .*$/, "");
+    await user.click(days[0]!);
+    const popup = await screen.findByRole("dialog", { name: label });
+    const lines = within(popup).getAllByRole("link");
+    expect(lines.length).toBeGreaterThan(0);
+    await user.click(lines[0]!);
+    expect(await screen.findByRole("button", { name: "Назад" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    const again = await screen.findByRole("dialog", { name: label });
+    await user.click(within(again).getByRole("button", { name: "Затвори" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: label })).toBeNull());
+  });
+
   it("Filter continues in Activities with this week chosen and the filters open", async () => {
     const { user } = start();
     await asAthlete(user);

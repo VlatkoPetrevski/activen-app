@@ -116,6 +116,7 @@ export function ActivityLine({
   shortDay,
   select,
   href,
+  onOpen,
 }: {
   activity: ActivityDto;
   dayLabel: string;
@@ -124,6 +125,8 @@ export function ActivityLine({
   href?: string;
   /** Choosing activities to compare: the line is a checkbox instead of a link. */
   select?: { checked: boolean; disabled: boolean; onToggle(): void } | undefined;
+  /** Opens the activity itself (a popup first remembers where Back returns to). */
+  onOpen?: () => void;
 }) {
   const { t, f } = useI18n();
   const ps = paceOrSpeed(f, a);
@@ -170,7 +173,18 @@ export function ActivityLine({
           {content}
         </label>
       ) : (
-        <Link className="activity-line" to={href ?? `/activities/${a.id}`}>
+        <Link
+          className="activity-line"
+          to={href ?? `/activities/${a.id}`}
+          onClick={
+            onOpen
+              ? (e) => {
+                  e.preventDefault();
+                  onOpen();
+                }
+              : undefined
+          }
+        >
           {content}
         </Link>
       )}
