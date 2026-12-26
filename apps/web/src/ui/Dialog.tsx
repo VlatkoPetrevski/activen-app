@@ -57,11 +57,11 @@ export function Dialog({
             </div>
             <button
               type="button"
-              className="icon-btn"
+              className="close-btn"
               onClick={onClose}
               aria-label={t("common.close")}
             >
-              <Icon name="close" />
+              <Icon name="close" size={20} />
             </button>
           </div>
           <div className="sheet-body">{children}</div>

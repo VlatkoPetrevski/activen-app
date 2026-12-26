@@ -347,11 +347,11 @@ export function ProgressSummary({
                 </h3>
                 <button
                   type="button"
-                  className="icon-btn"
+                  className="close-btn"
                   aria-label={t("common.close")}
                   onClick={() => setOpen(null)}
                 >
-                  <Icon name="close" size={18} />
+                  <Icon name="close" size={20} />
                 </button>
               </div>
               <p className="small muted num">

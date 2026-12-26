@@ -112,11 +112,11 @@ export function InfoButton({ topic, title }: { topic: HelpTopic; title: string }
               <strong id={`${id}-title`}>{title}</strong>
               <button
                 type="button"
-                className="icon-btn"
+                className="close-btn"
                 aria-label={t("common.close")}
                 onClick={() => close()}
               >
-                <Icon name="close" size={16} />
+                <Icon name="close" size={20} />
               </button>
             </div>
             {paragraphs.map((p, i) => (

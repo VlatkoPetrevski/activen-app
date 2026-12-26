@@ -357,8 +357,13 @@ function WeekDetails({
     <section className="wx-week-details" aria-labelledby={id}>
       <div className="row-between">
         <h3 id={id}>{t("progress.week.title", { range: weekRange(week.from, week.to) })}</h3>
-        <button type="button" className="icon-btn" aria-label={t("common.close")} onClick={onClose}>
-          <Icon name="close" size={16} />
+        <button
+          type="button"
+          className="close-btn"
+          aria-label={t("common.close")}
+          onClick={onClose}
+        >
+          <Icon name="close" size={20} />
         </button>
       </div>
       <dl className="wx-totals">

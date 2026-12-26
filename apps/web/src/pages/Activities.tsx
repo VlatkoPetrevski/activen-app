@@ -354,11 +354,11 @@ export function ActivitiesPage() {
           />
           <button
             type="button"
-            className="icon-btn"
+            className="close-btn"
             aria-label={t("import.closePanel")}
             onClick={() => setImportOpen(false)}
           >
-            <Icon name="close" size={16} />
+            <Icon name="close" size={20} />
           </button>
         </section>
       )}

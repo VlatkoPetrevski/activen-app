@@ -445,6 +445,28 @@ textarea {
   width: 20px;
   height: 20px;
 }
+/* Close (X): the same quiet glyph as a section's arrow, everywhere (popups, panels, notices). */
+.close-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.close-btn:hover {
+  background: var(--bg-sunken);
+  color: var(--text);
+}
+.close-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
 .chip {
   display: inline-flex;
   align-items: center;

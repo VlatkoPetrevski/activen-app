@@ -166,8 +166,13 @@ export function ImportReport({ state, onClose }: { state: ImportState; onClose()
     return (
       <div className="alert error row-between" role="alert">
         <span>{t("import.failedRequest")}</span>
-        <button type="button" className="icon-btn" aria-label={t("import.close")} onClick={onClose}>
-          <Icon name="close" size={16} />
+        <button
+          type="button"
+          className="close-btn"
+          aria-label={t("import.close")}
+          onClick={onClose}
+        >
+          <Icon name="close" size={20} />
         </button>
       </div>
     );
@@ -186,8 +191,13 @@ export function ImportReport({ state, onClose }: { state: ImportState; onClose()
             {counts.map((c) => t(`import.count.${c.status}`, { count: c.count })).join(" · ")}
           </span>
         </h2>
-        <button type="button" className="icon-btn" aria-label={t("import.close")} onClick={onClose}>
-          <Icon name="close" size={16} />
+        <button
+          type="button"
+          className="close-btn"
+          aria-label={t("import.close")}
+          onClick={onClose}
+        >
+          <Icon name="close" size={20} />
         </button>
       </div>
       <ul className="import-list">
