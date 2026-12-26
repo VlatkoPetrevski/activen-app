@@ -203,8 +203,8 @@ async def athlete(b, width):
         await pg.get_by_role("link", name="Денес").last.click()
         await pg.locator(".week-strip .is-today").wait_for()
         spread = await pg.evaluate("""() => {
-          const cells = [...document.querySelectorAll('.week-strip > .day-cell')];
-          const ys = cells.map(c => { const r = c.lastElementChild.getBoundingClientRect(); return r.top + r.height / 2; });
+          const cells = [...document.querySelectorAll('.week-strip .day-cell')];
+          const ys = cells.map(c => { const r = c.querySelector('.day-mark').getBoundingClientRect(); return r.top + r.height / 2; });
           return cells.length === 7 ? Math.max(...ys) - Math.min(...ys) : -1;
         }""")
         assert spread >= 0, "week strip does not have 7 days"

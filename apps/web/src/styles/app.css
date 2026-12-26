@@ -932,9 +932,12 @@ dialog.sheet::backdrop {
   display: grid;
 }
 button.day-cell {
+  justify-content: flex-start;
   border: 0;
   background: transparent;
   font: inherit;
+  font-size: 12px;
+  line-height: inherit;
   cursor: pointer;
 }
 button.day-cell:hover {
@@ -1082,21 +1085,18 @@ button.day-cell:focus-visible {
   flex-direction: column;
   gap: 16px;
 }
+/* Bars and calendar side by side at every width; compact on a narrow card. */
 .wx-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
   gap: 16px;
-}
-@container (min-width: 600px) {
-  .wx-grid {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: start;
-  }
 }
 .wx-bars {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  height: 190px;
+  height: 170px;
   border-bottom: 1px solid var(--border);
 }
 .wx-bar {
@@ -1157,7 +1157,10 @@ button.day-cell:focus-visible {
   font-weight: 700;
 }
 .wx-hint {
-  margin: 30px 0 0;
+  margin: 14px 0 0;
+}
+.wx-bars-wrap {
+  padding-bottom: 22px;
 }
 .wx-cal {
   display: flex;
@@ -1192,7 +1195,7 @@ button.day-cell:focus-visible {
 }
 .wx-week {
   position: relative;
-  min-height: 36px;
+  min-height: 32px;
   align-items: center;
   border: 1px solid transparent;
   border-radius: 10px;
@@ -1336,12 +1339,74 @@ button.day-cell:focus-visible {
   .wx-totals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+@container (max-width: 520px) {
+  .wx-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    gap: 10px;
+  }
+  .wx-bars-wrap {
+    padding-bottom: 28px;
+  }
   .wx-bars {
-    height: 160px;
-    gap: 6px;
+    height: 150px;
+    gap: 4px;
+  }
+  .wx-value {
+    font-size: 11px;
+  }
+  .wx-secondary {
+    font-size: 9px;
+    text-align: center;
   }
   .wx-range {
-    font-size: 10px;
+    font-size: 9px;
+    margin-top: 4px;
+    white-space: normal;
+    display: grid;
+    justify-items: center;
+    line-height: 1.15;
+  }
+  .wx-cal {
+    padding: 6px 4px;
+    gap: 2px;
+  }
+  .wx-cal-head strong {
+    font-size: 12px;
+    text-align: center;
+  }
+  .wx-cal-head .icon-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+  }
+  .wx-cal-days,
+  .wx-week {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) 2.2em;
+  }
+  .wx-cal-days span {
+    font-size: 9px;
+  }
+  .wx-week {
+    min-height: 26px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+  .wx-day {
+    min-width: 0;
+    min-height: 24px;
+    padding: 0 0 4px;
+    font-size: 11px;
+  }
+  .wx-day.has::after {
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    bottom: 2px;
+  }
+  .wx-week-total {
+    font-size: 9px;
+    padding-right: 3px;
   }
 }
 .mix-bar {

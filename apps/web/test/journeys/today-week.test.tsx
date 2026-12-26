@@ -25,7 +25,7 @@ describe("this week on Today", () => {
     const { user } = start();
     await asAthlete(user);
     const days = await screen.findAllByRole("button", { name: / — (Завршено|Надвор од план)$/ });
-    const label = days[0]!.getAttribute("aria-label")!.replace(/ — .*$/, "");
+    const label = days[0]!.querySelector(".sr-only")!.textContent!.replace(/ — .*$/, "");
     await user.click(days[0]!);
     const popup = await screen.findByRole("dialog", { name: label });
     const lines = within(popup).getAllByRole("link");

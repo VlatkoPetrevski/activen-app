@@ -110,7 +110,14 @@ export function WeeklyExplorer({
                   {/* The name is the visible text (WCAG 2.5.3): "Week 23–29.11: 49 km". */}
                   <span className="wx-range">
                     <span className="sr-only">{t("progress.week.word")} </span>
-                    {weekRange(w.from, w.to)}
+                    {/* On a narrow card the range breaks after its start: "30.11 / –6.12". */}
+                    {weekRange(w.from, w.to)
+                      .split("–")
+                      .map((part, k) => (
+                        <span key={k} className="wx-range-part">
+                          {k > 0 ? `–${part}` : part}
+                        </span>
+                      ))}
                   </span>
                   <span className="sr-only">: </span>
                   <span className="wx-value num">
@@ -133,7 +140,6 @@ export function WeeklyExplorer({
               );
             })}
           </div>
-          <p className="tiny muted wx-hint">{t("progress.week.hint")}</p>
         </div>
         <MonthWeeks
           month={month}
@@ -167,6 +173,7 @@ export function WeeklyExplorer({
           f={f}
         />
       </div>
+      <p className="tiny muted wx-hint">{t("progress.week.hint")}</p>
       {open !== null && weeks[open] && (
         <WeekDetails
           week={weeks[open]}

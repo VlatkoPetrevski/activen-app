@@ -54,9 +54,12 @@ export function WeekStrip({ days, today }: { days: DayView[]; today: LocalDate }
                       ? t("plan.status.unplanned")
                       : "";
           const label = `${f.date(day.date, "long")}${statusLabel ? ` — ${statusLabel}` : ""}`;
+          // Visible short day, then the full date and status for screen readers (no aria-label,
+          // so the visible text stays part of the name: WCAG 2.5.3).
           const body = (
             <>
               <span>{f.date(day.date, "weekdayShort")}</span>
+              <span className="sr-only">{label}</span>
               <span className={`day-mark ${mark}`}>
                 {mark === "done" || mark === "extra" ? <Icon name="check" size={14} /> : null}
                 {mark === "missed" ? <Icon name="close" size={14} /> : null}
@@ -71,15 +74,12 @@ export function WeekStrip({ days, today }: { days: DayView[]; today: LocalDate }
                   type="button"
                   className={`${cls} day-open`}
                   aria-haspopup="dialog"
-                  aria-label={label}
                   onClick={() => setOpenDay(day.date)}
                 >
                   {body}
                 </button>
               ) : (
-                <div className={cls} aria-label={label}>
-                  {body}
-                </div>
+                <div className={cls}>{body}</div>
               )}
             </div>
           );
